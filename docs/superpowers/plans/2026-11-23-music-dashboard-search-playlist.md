@@ -30,10 +30,10 @@
 **Interfaces:**
 - Produces: `selectedTrackKeys: Set<string>` and helper `trackKey(track, index)`.
 
-- [ ] **Step 1: Add state**
-- [ ] **Step 2: Add checkbox per result row**
-- [ ] **Step 3: Add bulk action bar when selection non-empty**
-- [ ] **Step 4: Run typecheck**
+- [x] **Step 1: Add state**
+- [x] **Step 2: Add checkbox per result row**
+- [x] **Step 3: Add bulk action bar when selection non-empty**
+- [x] **Step 4: Run typecheck**
 
 ### Task 2: Implement bulk actions
 
@@ -44,11 +44,11 @@
 - Consumes: `selectedTrackKeys`, `results`.
 - Produces: `handleBulkPlay`, `handleBulkEnqueue`, `handleBulkSave`.
 
-- [ ] **Step 1: Implement bulk play (sequential play/enqueue)**
-- [ ] **Step 2: Implement bulk enqueue**
-- [ ] **Step 3: Implement bulk save to selected playlist**
-- [ ] **Step 4: Clear selection after action**
-- [ ] **Step 5: Run typecheck**
+- [x] **Step 1: Implement bulk play (sequential play/enqueue)**
+- [x] **Step 2: Implement bulk enqueue**
+- [x] **Step 3: Implement bulk save to selected playlist**
+- [x] **Step 4: Clear selection after action**
+- [x] **Step 5: Run typecheck**
 
 ### Task 3: Playlist play/add actions
 
@@ -59,15 +59,15 @@
 - Consumes: `selected` playlist.
 - Produces: `loadPlaylist(replace: boolean)`.
 
-- [ ] **Step 1: Split “Muat ke antrean” into “Putar playlist” and “Tambah ke antrean”**
-- [ ] **Step 2: Pass replace flag to play API if supported; otherwise sequential**
-- [ ] **Step 3: Run typecheck**
+- [x] **Step 1: Split “Muat ke antrean” into “Putar playlist” and “Tambah ke antrean”**
+- [x] **Step 2: Pass replace flag to play API if supported; otherwise sequential**
+- [x] **Step 3: Run typecheck**
 
 ### Task 4: Verification
 
 **Files:**
 - Modify: `dashboard/components/MusicDashboard.tsx`
 
-- [ ] **Step 1: Typecheck and lint**
-- [ ] **Step 2: Build dashboard**
-- [ ] **Step 3: Commit**
+- [x] **Step 1: Typecheck and lint**
+- [x] **Step 2: Build dashboard**
+- [x] **Step 3: Commit**
