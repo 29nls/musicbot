@@ -1313,6 +1313,22 @@ const idMessages = {
   'core.cooldown.component': 'Tunggu **{seconds} detik** sebelum memakai ini lagi.',
   'core.err.componentFailed':
     'Terjadi kesalahan saat memproses pilihanmu. Detailnya sudah dicatat di log bot.',
+
+  'backup.created': 'Snapshot #{id} dibuat. File backup dikirim sebagai lampiran.',
+  'backup.list.title': '📋 Snapshot Server',
+  'backup.list.emptyTitle': 'Belum ada snapshot',
+  'backup.list.empty': 'Buat snapshot dengan `/backup create`.',
+  'backup.list.row': '{date} · oleh <@{by}>',
+  'backup.deleted': 'Snapshot #{id} dihapus.',
+  'backup.err.notFound': 'Snapshot itu tidak ada di server ini.',
+  'backup.exported': 'Snapshot #{id} dikirim sebagai file.',
+  'backup.restore.confirm': 'Restore snapshot #{id}? Tindakan ini akan membuat ulang channel/role/emoji dan tidak bisa dibatalkan.',
+  'backup.button.confirm': 'Restore',
+  'backup.button.cancel': 'Batal',
+  'backup.restore.cancelled': 'Restore dibatalkan.',
+  'backup.restore.done': 'Restore selesai: {roles} role, {channels} channel, {emojis} emoji dibuat; {failed} gagal.',
+  'backup.err.invalidFile': 'File backup tidak valid.',
+  'backup.err.generic': 'Terjadi kesalahan saat memproses backup. Detailnya sudah dicatat di log bot.',
 } as const;
 
 /** Nama kunci yang sah, diturunkan dari katalog Indonesia. */
@@ -2580,6 +2596,22 @@ const enMessages: Record<MessageKey, string> = {
   'core.cooldown.component': 'Wait **{seconds} seconds** before using this again.',
   'core.err.componentFailed':
     'Something went wrong while handling your choice. The details are in the bot log.',
+
+  'backup.created': 'Snapshot #{id} created. Backup file sent as attachment.',
+  'backup.list.title': '📋 Server Snapshots',
+  'backup.list.emptyTitle': 'No snapshots yet',
+  'backup.list.empty': 'Create one with `/backup create`.',
+  'backup.list.row': '{date} · by <@{by}>',
+  'backup.deleted': 'Snapshot #{id} deleted.',
+  'backup.err.notFound': 'That snapshot does not exist on this server.',
+  'backup.exported': 'Snapshot #{id} sent as file.',
+  'backup.restore.confirm': 'Restore snapshot #{id}? This recreates channels/roles/emojis and cannot be undone.',
+  'backup.button.confirm': 'Restore',
+  'backup.button.cancel': 'Cancel',
+  'backup.restore.cancelled': 'Restore cancelled.',
+  'backup.restore.done': 'Restore done: {roles} roles, {channels} channels, {emojis} emojis created; {failed} failed.',
+  'backup.err.invalidFile': 'Invalid backup file.',
+  'backup.err.generic': 'Something went wrong while processing the backup. Details are in the bot log.',
 };
 
 const catalogs: Record<Locale, Record<MessageKey, string>> = {
