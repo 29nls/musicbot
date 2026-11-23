@@ -85,7 +85,7 @@ Keluarannya memuat dua hal yang bisa disalin ke
 | Isi | Nilai untuk bot ini |
 | --- | --- |
 | Scopes | `bot` lalu `applications.commands` (dua-duanya, berurutan) |
-| Bot Permissions | `1099783334966` |
+| Bot Permissions | `1100857076790` |
 
 Angka itu hasil OR dari 14 izin. **11 di antaranya dipanggil kode secara
 langsung**; sisanya — `Embed Links`, `Read Message History`, dan
