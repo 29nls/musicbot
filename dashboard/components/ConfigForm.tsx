@@ -230,7 +230,7 @@ export function ConfigForm(props: ConfigFormProps) {
    * Kalimat konfirmasi untuk semua perubahan besar sekaligus.
    *
    * Modul yang dimatikan ikut di sini: mematikan modul menghentikan pemrosesannya
-   * seketika, jadi_)
+   * seketika, jadi perlu konfirmasi sebelum diterapkan.
    */
   function confirmationLines(): string[] {
     const lines: string[] = [];
@@ -432,7 +432,7 @@ function Field(props: {
           style={inputStyle}
         >
           <option value="">{labels.channelNone}</option>
-          {missing ? <option value={value}>{`${value} — ${t('config.valueChannelMissing', { id: value })}`}</option> : null}
+          {missing ? <option value={value}>{`${value}: ${t('config.valueChannelMissing', { id: value })}`}</option> : null}
           {options.map((option) => (
             <option key={option.id} value={option.id}>
               {option.name}

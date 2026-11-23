@@ -6,7 +6,7 @@ import { readSessionOrDev } from '@/lib/sessionRoute.js';
 import { EnvBadge } from '@/components/envBadge.js';
 import type { Metadata } from 'next';
 
-export const metadata: Metadata = { title: 'Harmony — Dashboard' };
+export const metadata: Metadata = { title: 'Harmony | Dashboard' };
 export const dynamic = 'force-dynamic';
 
 /** Alasan kegagalan yang boleh ditampilkan peramban; sisanya jadi pesan umum. */

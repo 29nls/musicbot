@@ -7,7 +7,7 @@ import { dashboardTranslator } from '@/lib/messages.js';
 import { readSessionOrDev } from '@/lib/sessionRoute.js';
 import { listManageableGuilds } from '@/app/guilds.js';
 
-export const metadata: Metadata = { title: 'Pilih server — Harmony' };
+export const metadata: Metadata = { title: 'Pilih server | Harmony' };
 export const dynamic = 'force-dynamic';
 
 /**
