@@ -356,3 +356,16 @@ model GiveawayEntry {
   @@index([userId])
   @@map("giveaway_entry")
 }
+
+/// Snapshot struktur server Discord untuk backup & restore.
+model ServerBackup {
+  id        Int      @id @default(autoincrement())
+  guildId   String   @db.VarChar(20)
+  name      String?  @db.VarChar(60)
+  createdBy String   @db.VarChar(20)
+  createdAt DateTime @default(now())
+  data      Json
+
+  @@index([guildId, createdAt(sort: Desc)])
+  @@map("server_backup")
+}
