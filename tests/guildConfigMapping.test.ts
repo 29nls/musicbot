@@ -18,6 +18,7 @@ const row: GuildConfigRow = {
   ticketCategoryId: null,
   ticketStaffRoleId: null,
   ticketPanelMessageId: null,
+  loggingEvents: null,
   stayChannelId: null,
   modulesEnabled: { music: true, moderation: false, automod: true, logging: false },
   locale: 'id',
@@ -101,7 +102,8 @@ describe('toPrismaData', () => {
       ticketCategoryId: null,
       ticketStaffRoleId: null,
       ticketPanelMessageId: null,
-    stayChannelId: null,
+      loggingEvents: null,
+      stayChannelId: null,
       modules: {
         music: true,
         moderation: true,

@@ -61,6 +61,7 @@ export default {
 
     await dispatchLog(newRole.guild, 'role', embed, {
       eventKey: 'guildRoleUpdate',
+      group: 'role',
       targetId: newRole.id,
       executorId: entry?.executor?.id ?? null,
     });

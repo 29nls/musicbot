@@ -1,5 +1,5 @@
 import { defaultTranslator, type Translator } from '../i18n/catalog.js';
-import { MODULE_LABELS, type ModulesEnabled } from './types.js';
+import { LOGGING_EVENTS, MODULE_LABELS, type LoggingEvent, type LoggingEvents, type ModulesEnabled } from './types.js';
 
 /**
  * Nama & deskripsi modul sesuai bahasa server.
@@ -21,4 +21,25 @@ export function moduleDescription(
   t: Translator = defaultTranslator,
 ): string {
   return t(MODULE_LABELS[key].descriptionKey);
+}
+
+/** Label satu kelompok log (`/setup logging`) sesuai bahasa server. */
+export function loggingEventLabel(event: LoggingEvent, t: Translator = defaultTranslator): string {
+  return t(`config.event.${event}`);
+}
+
+/**
+ * Ringkasan kelompok yang dicatat, untuk field embed.
+ *
+ * `null` = semua, yang juga perilaku server lama; "tidak ada" bukan
+ * `null`, jadi embed tidak pernah berbohong bahwa log mati kalau modulnya mati.
+ */
+export function loggingEventsSummary(events: LoggingEvents, t: Translator = defaultTranslator): string {
+  if (events === null) return t('config.value.loggingAll');
+
+  const on = LOGGING_EVENTS.filter((event) => events[event]);
+  if (on.length === 0) return t('config.value.loggingNone');
+  if (on.length === 1) return loggingEventLabel(on[0]!, t);
+
+  return on.map((event) => loggingEventLabel(event, t)).join(', ');
 }

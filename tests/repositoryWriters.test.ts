@@ -14,9 +14,10 @@ import { buildRecordInput, resolveLogTarget } from '../src/modules/logging/recor
 const configRef: { current: unknown } = { current: undefined };
 const loggingRef: { current: unknown } = { current: undefined };
 
-vi.mock('../src/modules/config/index.js', () => ({
-  getGuildConfigService: () => configRef.current,
-}));
+vi.mock('../src/modules/config/index.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/modules/config/index.js')>();
+  return { ...actual, getGuildConfigService: () => configRef.current };
+});
 
 vi.mock('../src/modules/logging/singleton.js', () => ({
   getLoggingService: () => loggingRef.current,

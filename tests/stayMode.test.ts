@@ -32,6 +32,7 @@ function makeConfig(overrides: Partial<GuildConfig> = {}): GuildConfig {
     ticketStaffRoleId: null,
     ticketPanelMessageId: null,
     stayChannelId: STAY_CHANNEL,
+    loggingEvents: null,
     modules: { ...DEFAULT_MODULES },
     locale: 'id',
     ...overrides,

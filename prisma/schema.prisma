@@ -48,6 +48,12 @@ model GuildConfig {
   /// tersambung dan tidak keluar otomatis saat antrean habis.
   stayChannelId String? @db.VarChar(20)
 
+  /// Kelompok log yang dicatat (`/setup logging`).
+  /// NULL atau kosong = semua kelompok, jadi baris lama tidak berubah perilaku.
+  /// Berisi: { memberJoin, memberLeave, messageDelete, messageUpdate, channel`,
+  /// `role, voice, server }`.
+  loggingEvents Json?
+
   /// Modul aktif: { music, moderation, automod, logging, reactions, tickets, customCommands }
   modulesEnabled Json @default("{\"music\": true, \"moderation\": true, \"automod\": false, \"logging\": false, \"reactions\": false, \"tickets\": false, \"customCommands\": false}")
 

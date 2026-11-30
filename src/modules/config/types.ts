@@ -41,6 +41,8 @@ export interface GuildConfig {
   ticketPanelMessageId: string | null;
   /** Channel voice 24/7; null = mode ini mati di server ini. */
   stayChannelId: string | null;
+  /** Kelompok log yang dicatat; `null` = semua. */
+  loggingEvents: LoggingEvents;
   modules: ModulesEnabled;
   locale: string;
 }
@@ -64,6 +66,7 @@ export interface GuildConfigPatch {
   ticketPanelMessageId?: string | null;
   /** Set `null` untuk mematikan mode 24/7 di server ini. */
   stayChannelId?: string | null;
+  loggingEvents?: LoggingEvents;
   modules?: Partial<ModulesEnabled>;
   locale?: string;
 }
@@ -131,3 +134,38 @@ export const MODULE_LABELS: Record<
     descriptionKey: 'config.module.customCommands.description',
   },
 };
+
+/**
+ * Kelompok log yang bisa dinyalakan/dimatikan satu per satu di `/setup logging`.
+ *
+ * Sengaja bukan `LogCategory`: `/logging` masih memakai enam kategori itu untuk
+ * routing channel, dan daftar ini adalah irisan yang bisa beralamat Discord —
+ * `role` & `server` digabung, sedangkan `messageDelete`/`messageUpdate` dipisah
+ * supaya satu notifikasi rapat tidak membisukan semua log pesan.
+ */
+export const LOGGING_EVENTS = [
+  'memberJoin',
+  'memberLeave',
+  'messageDelete',
+  'messageUpdate',
+  'channel',
+  'role',
+  'voice',
+  'server',
+] as const;
+
+export type LoggingEvent = (typeof LOGGING_EVENTS)[number];
+
+/**
+ * `null` = semua kelompok menyala, jadi server lama berperilaku persis seperti
+ * sebelumnya dan admin baru tidak perlu mencentang delapan kotak untuk mulai.
+ */
+export type LoggingEvents = Record<LoggingEvent, boolean> | null;
+
+/** Kelompok menyala bila nilainya `null` atau sudah dicentang. */
+export function isLoggingEventOn(events: LoggingEvents, event: LoggingEvent): boolean {
+  // `undefined` bukan null-nya JSON: baris lama/objek buatan test tidak punya
+  // kuncinya, dan membacanya sebagai "mati" akan mematikan log semua server
+  // setelah migrasi kolom ini.
+  return events == null || events[event] === true;
+}

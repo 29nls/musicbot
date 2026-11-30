@@ -27,6 +27,7 @@ export default {
 
     await dispatchLog(member.guild, 'member', embed, {
       eventKey: 'guildMemberAdd',
+      group: 'memberJoin',
       targetId: member.id,
       executorId: entry?.executor?.id ?? null,
     });

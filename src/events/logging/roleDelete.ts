@@ -24,6 +24,7 @@ export default {
 
     await dispatchLog(role.guild, 'role', embed, {
       eventKey: 'guildRoleDelete',
+      group: 'role',
       targetId: role.id,
       executorId: entry?.executor?.id ?? null,
     });

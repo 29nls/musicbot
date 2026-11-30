@@ -46,6 +46,7 @@ export default {
 
     await dispatchLog(member.guild, 'member', embed, {
       eventKey: 'guildMemberRemove',
+      group: 'memberLeave',
       targetId: member.id,
       executorId: kickEntry?.executor?.id ?? null,
       caseNumber: link?.caseNumber ?? null,

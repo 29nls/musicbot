@@ -62,6 +62,7 @@ function config(overrides: Partial<GuildConfig> = {}): GuildConfig {
     ticketStaffRoleId: null,
     ticketPanelMessageId: null,
     stayChannelId: null,
+    loggingEvents: null,
     modules: {
       music: true,
       moderation: true,
