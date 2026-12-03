@@ -12,14 +12,14 @@ import {
   type MessageActionRowComponentBuilder,
 } from 'discord.js';
 import {
+  MODULE_LABELS,
   getGuildConfigService,
   moduleDescription,
   moduleLabel,
   renderConfigEmbed,
   toConfigErrorEmbed,
   LOGGING_EVENTS,
-  MODULE_LABELS,
-  loggingEventLabel,
+    loggingEventLabel,
   type GuildConfig,
   type GuildConfigPatch,
   type LoggingEvent,
@@ -226,38 +226,22 @@ function buildComponents(
   t: Translator = defaultTranslator,
   scope: 'all' | 'logging' = 'all',
 ): ActionRowBuilder<MessageActionRowComponentBuilder>[] {
-  const keys = Object.keys(MODULE_LABELS) as (keyof ModulesEnabled)[];
-
-  // Baris event log hanya muncul di `/setup logging`; dua select menu di satu
-  // pesan cuma bisa dipilih satu, jadi menggabungkannya di wizard umum akan
-  // saling menendang.
-  const loggingRow =
-    scope === 'logging'
-      ? [
-          new ActionRowBuilder<MessageActionRowComponentBuilder>().addComponents(
-            new StringSelectMenuBuilder()
-              .setCustomId(ID_LOGGING_EVENTS)
-              .setPlaceholder(t('config.field.loggingEvents'))
-              .setMinValues(1)
-              .setMaxValues(LOGGING_EVENTS.length + 1)
-              .addOptions(
-                {
-                  label: t('config.value.loggingAll'),
-                  value: ALL_LOGGING_EVENTS,
-                  default: draft.loggingEvents === null,
-                },
-                ...LOGGING_EVENTS.map((event) => ({
-                  label: loggingEventLabel(event, t),
-                  value: event,
-                  default: draft.loggingEvents !== null && draft.loggingEvents[event],
-                })),
-              ),
-          ),
-        ]
-      : [];
+  if (scope === 'logging') {
+    return [
+      new ActionRowBuilder<MessageActionRowComponentBuilder>().addComponents(
+        new ChannelSelectMenuBuilder()
+          .setCustomId(ID_LOG)
+          .setPlaceholder(t('config.field.logChannel'))
+          .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
+          .setMinValues(1)
+          .setMaxValues(1),
+      ),
+      loggingEventsRow(draft, t),
+      actionsRow(t),
+    ];
+  }
 
   return [
-    ...loggingRow,
     new ActionRowBuilder<MessageActionRowComponentBuilder>().addComponents(
       new ChannelSelectMenuBuilder()
         .setCustomId(ID_LOG)
@@ -281,27 +265,68 @@ function buildComponents(
         .setMinValues(1)
         .setMaxValues(1),
     ),
-    new ActionRowBuilder<MessageActionRowComponentBuilder>().addComponents(
-      new StringSelectMenuBuilder()
-        .setCustomId(ID_MODULES)
-        .setPlaceholder(t('config.field.modules'))
-        .setMinValues(1)
-        .setMaxValues(keys.length)
-        .addOptions(
-          keys.map((key) => ({
-            label: moduleLabel(key, t),
-            value: key,
-            description: moduleDescription(key, t),
-            default: draft.modules[key],
-          })),
-        ),
-    ),
-    new ActionRowBuilder<MessageActionRowComponentBuilder>().addComponents(
-      new ButtonBuilder().setCustomId(ID_SAVE).setLabel(t('setup.button.save')).setStyle(ButtonStyle.Success),
-      new ButtonBuilder()
-        .setCustomId(ID_CANCEL)
-        .setLabel(t('setup.button.cancel'))
-        .setStyle(ButtonStyle.Secondary),
-    ),
+    modulesRow(draft, t),
+    actionsRow(t),
   ];
+}
+
+
+type Row = ActionRowBuilder<MessageActionRowComponentBuilder>;
+
+/** Satu baris select channel; `null` = nilai tidak dikirim. */
+
+
+
+
+function modulesRow(draft: GuildConfig, t: Translator): Row {
+  const keys = Object.keys(MODULE_LABELS) as (keyof ModulesEnabled)[];
+
+  return new ActionRowBuilder<MessageActionRowComponentBuilder>().addComponents(
+    new StringSelectMenuBuilder()
+      .setCustomId(ID_MODULES)
+      .setPlaceholder(t('config.field.modules'))
+      .setMinValues(0)
+      .setMaxValues(keys.length)
+      .addOptions(
+        keys.map((key) => ({
+          label: moduleLabel(key, t),
+          value: key,
+          description: moduleDescription(key, t),
+          default: draft.modules[key],
+        })),
+      ),
+  );
+}
+
+function loggingEventsRow(draft: GuildConfig, t: Translator): Row {
+  return new ActionRowBuilder<MessageActionRowComponentBuilder>().addComponents(
+    new StringSelectMenuBuilder()
+      .setCustomId(ID_LOGGING_EVENTS)
+      .setPlaceholder(t('config.field.loggingEvents'))
+      .setMinValues(0)
+      .setMaxValues(LOGGING_EVENTS.length + 1)
+      .addOptions(
+        {
+          label: t('config.value.loggingAll'),
+          value: ALL_LOGGING_EVENTS,
+          default: draft.loggingEvents === null,
+        },
+        ...LOGGING_EVENTS.map((event) => ({
+          label: loggingEventLabel(event, t),
+          value: event,
+          default: draft.loggingEvents !== null && draft.loggingEvents[event],
+        })),
+      ),
+  );
+}
+
+/** Simpan + Batal. Selalu baris terakhir, hanya dipasang di halaman akhir. */
+function actionsRow(t: Translator): Row {
+  return new ActionRowBuilder<MessageActionRowComponentBuilder>().addComponents(
+    new ButtonBuilder().setCustomId(ID_SAVE).setLabel(t('setup.button.save')).setStyle(ButtonStyle.Success),
+    new ButtonBuilder()
+      .setCustomId(ID_CANCEL)
+      .setLabel(t('setup.button.cancel'))
+      .setStyle(ButtonStyle.Secondary),
+  );
 }
