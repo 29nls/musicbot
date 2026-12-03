@@ -47,7 +47,7 @@ interface PageProps {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { guildId } = await params;
 
-  return { title: `Pengaturan ${guildId} — Harmony` };
+  return { title: `Pengaturan ${guildId} | Harmony` };
 }
 
 export default async function ConfigPage({ params }: PageProps) {
@@ -232,7 +232,7 @@ function ReadFailed({ guildId, reason }: { guildId: string; reason: string }) {
         <h2 style={{ fontSize: 20, marginTop: 0 }}>{t('error.loadFailedTitle')}</h2>
         <p style={{ marginBottom: 8 }}>{t('error.loadFailedBody')}</p>
         <p style={{ marginBottom: 0, fontSize: 13, opacity: 0.8 }}>
-          <code>{guildId}</code> — {reason}
+          <code>{guildId}</code>: {reason}
         </p>
       </div>
     </main>
@@ -258,7 +258,7 @@ function Blocked({
       <div role="alert" style={{ ...alertStyle, marginTop: 16 }}>
         <h2 style={{ fontSize: 20, marginTop: 0 }}>{t(titleKey)}</h2>
         <p style={{ marginBottom: 0 }}>{t(bodyKey)}</p>
-        <p style={{ marginBottom: 0, color: '#949ba4', fontSize: 13 }}>Guild {guildId}</p>
+        <p style={{ marginBottom: 0, fontSize: 13, opacity: 0.8 }}>Guild {guildId}</p>
       </div>
     </main>
   );

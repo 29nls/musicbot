@@ -42,6 +42,7 @@ const REQUIRED_PERMISSIONS = [
   ['ManageMessages', '/purge'],
   ['ManageChannels', '/slowmode, /lock, /unlock, kanal tiket'],
   ['ManageRoles', 'welcome autorole dan Reaction Role'],
+  ['ManageEmojisAndStickers', 'unggah emoji & stiker saat restore backup'],
   ['ManageGuild', 'perintah admin server (/config, /automod, /logging, ...)'],
   ['Connect', 'masuk voice channel untuk musik'],
   ['Speak', 'bicara di voice channel'],

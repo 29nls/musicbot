@@ -1,4 +1,12 @@
-import { DEFAULT_MODULES, type GuildConfig, type ModulesEnabled } from './types.js';
+import { Prisma } from '../../generated/prisma/client.js';
+import {
+  DEFAULT_MODULES,
+  LOGGING_EVENTS,
+  type GuildConfig,
+  type LoggingEvent,
+  type LoggingEvents,
+  type ModulesEnabled,
+} from './types.js';
 
 /**
  * Bentuk baris tabel `guild_config` yang dibutuhkan pemetaan.
@@ -22,6 +30,7 @@ export interface GuildConfigRow {
   ticketStaffRoleId: string | null;
   ticketPanelMessageId: string | null;
   stayChannelId: string | null;
+  loggingEvents: unknown;
   modulesEnabled: unknown;
   locale: string;
 }
@@ -45,6 +54,7 @@ export function toDomain(row: GuildConfigRow): GuildConfig {
     ticketStaffRoleId: row.ticketStaffRoleId,
     ticketPanelMessageId: row.ticketPanelMessageId,
     stayChannelId: row.stayChannelId,
+    loggingEvents: parseLoggingEvents(row.loggingEvents),
     modules: parseModules(row.modulesEnabled),
     locale: row.locale,
   };
@@ -71,6 +81,8 @@ export function toPrismaData(config: GuildConfig) {
     ticketStaffRoleId: config.ticketStaffRoleId,
     ticketPanelMessageId: config.ticketPanelMessageId,
     stayChannelId: config.stayChannelId,
+    // `null` bukan nilai JSON yang sah di kolom Json Prisma: kirim DbNull.
+    loggingEvents: config.loggingEvents === null ? Prisma.DbNull : config.loggingEvents,
     modulesEnabled: { ...config.modules },
     locale: config.locale,
   };
@@ -98,4 +110,24 @@ export function parseModules(value: unknown): ModulesEnabled {
     tickets: read('tickets'),
     customCommands: read('customCommands'),
   };
+}
+
+/**
+ * Baca kolom JSON jadi peta kelompok log yang selalu lengkap.
+ *
+ * `null`/kosong/gagal-parse = semua kelompok menyala (`null`), sama seperti
+ * perilaku sebelum `/setup logging` punya saklar. Kelompok yang hilang dari
+ * objek dianggap mati: admin yang sengaja mengosongkan satu kotak tidak mau
+ * kotak itu menyala lagi hanya karena kode baru menambah kelompok.
+ */
+export function parseLoggingEvents(value: unknown): LoggingEvents {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
+
+  const raw = value as Record<string, unknown>;
+  if (!LOGGING_EVENTS.some((event) => typeof raw[event] === 'boolean')) return null;
+
+  const parsed = { ...({} as Record<LoggingEvent, boolean>) };
+  for (const event of LOGGING_EVENTS) parsed[event] = raw[event] === true;
+
+  return parsed;
 }

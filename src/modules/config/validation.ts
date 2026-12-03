@@ -48,6 +48,21 @@ const modulesSchema = z
   })
   .partial();
 
+/** Kedelapan kelompok log wajib ada sebelum peta disimpan. */
+const loggingEventsSchema = z
+  .object({
+    memberJoin: z.boolean(),
+    memberLeave: z.boolean(),
+    messageDelete: z.boolean(),
+    messageUpdate: z.boolean(),
+    channel: z.boolean(),
+    role: z.boolean(),
+    voice: z.boolean(),
+    server: z.boolean(),
+  })
+  .strict()
+  .nullable();
+
 export const guildConfigPatchSchema = z.object({
   logChannelId: snowflakeOrNull.optional(),
   welcomeChannelId: snowflakeOrNull.optional(),
@@ -73,6 +88,7 @@ export const guildConfigPatchSchema = z.object({
   ticketStaffRoleId: snowflakeOrNull.optional(),
   ticketPanelMessageId: snowflakeOrNull.optional(),
   stayChannelId: snowflakeOrNull.optional(),
+  loggingEvents: loggingEventsSchema.optional(),
   modules: modulesSchema.optional(),
   // Hanya dua bahasa yang benar-benar ada katalognya. Menerima string bebas
   // di sini berarti bahasa yang tidak dikenal bisa tersimpan dan diam-diam

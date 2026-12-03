@@ -12,14 +12,18 @@ import {
   type MessageActionRowComponentBuilder,
 } from 'discord.js';
 import {
+  MODULE_LABELS,
   getGuildConfigService,
   moduleDescription,
   moduleLabel,
   renderConfigEmbed,
   toConfigErrorEmbed,
-  MODULE_LABELS,
+  LOGGING_EVENTS,
+    loggingEventLabel,
   type GuildConfig,
   type GuildConfigPatch,
+  type LoggingEvent,
+  type LoggingEvents,
   type ModulesEnabled,
 } from '../../modules/config/index.js';
 import { defaultTranslator, translatorFor, type Translator } from '../../modules/i18n/index.js';
@@ -31,8 +35,12 @@ const ID_LOG = 'setup:log';
 const ID_WELCOME = 'setup:welcome';
 const ID_DJ = 'setup:dj';
 const ID_MODULES = 'setup:modules';
+const ID_LOGGING_EVENTS = 'setup:logging-events';
 const ID_SAVE = 'setup:save';
 const ID_CANCEL = 'setup:cancel';
+
+/** `null` di peta ini = semua kelompok, jadi pilih-semua cuma satu nilai. */
+const ALL_LOGGING_EVENTS = 'all';
 
 const TIMEOUT_MS = 5 * 60_000;
 
@@ -40,6 +48,7 @@ export default {
   data: new SlashCommandBuilder()
     .setName('setup')
     .setDescription('Panduan menyiapkan bot di server ini (channel, role DJ, modul)')
+    .addSubcommand((sub) => sub.setName('logging').setDescription('Pilih event yang dicatat ke channel log'))
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
   category: 'core',
   guildOnly: true,
@@ -58,6 +67,9 @@ export default {
     const guildId = interaction.guildId;
     const t = await translatorFor(guildId);
     const title = t('setup.embed.title');
+    // `/setup` telanjang = wizard umum lama; `/setup logging` = fokus channel +
+    // event log saja. Keduanya memakai draft, collector, dan simpan yang sama.
+    const scope = interaction.options.getSubcommand(false) === 'logging' ? 'logging' : 'all';
 
     if (!canManageGuild(interaction)) {
       await interaction.reply({
@@ -87,7 +99,7 @@ export default {
 
     const message = await interaction.editReply({
       embeds: [renderConfigEmbed(draft, title, t)],
-      components: buildComponents(draft, t),
+      components: buildComponents(draft, t, scope),
     });
 
     let finished = false;
@@ -111,7 +123,7 @@ export default {
         }
 
         try {
-          const saved = await service.update(guildId, buildPatch(draft));
+          const saved = await service.update(guildId, buildPatch(draft, scope));
           await component.update({
             embeds: [
               successEmbed(t('setup.saved'), t('embed.title.success')),
@@ -124,7 +136,7 @@ export default {
           finished = false;
           await component.update({
             embeds: [toConfigErrorEmbed(error, t), renderConfigEmbed(draft, title, t)],
-            components: buildComponents(draft, t),
+            components: buildComponents(draft, t, scope),
           });
         }
         return;
@@ -141,12 +153,13 @@ export default {
       }
 
       if (component.isStringSelectMenu()) {
-        draft.modules = readModules(component.values);
+        if (component.customId === ID_MODULES) draft.modules = readModules(component.values);
+        if (component.customId === ID_LOGGING_EVENTS) draft.loggingEvents = readLoggingEvents(component.values);
       }
 
       await component.update({
         embeds: [renderConfigEmbed(draft, title, t)],
-        components: buildComponents(draft, t),
+        components: buildComponents(draft, t, scope),
       });
     });
 
@@ -159,13 +172,41 @@ export default {
 } satisfies BotCommand;
 
 /** Draft → patch (hanya berisi field yang diatur oleh wizard). */
-function buildPatch(draft: GuildConfig): GuildConfigPatch {
-  return {
+function buildPatch(draft: GuildConfig, scope: 'all' | 'logging'): GuildConfigPatch {
+  const logging = {
     logChannelId: draft.logChannelId,
-    welcomeChannelId: draft.welcomeChannelId,
-    djRoleId: draft.djRoleId,
+    loggingEvents: draft.loggingEvents,
     modules: draft.modules,
   };
+
+  // `/setup logging` sengaja tidak menyentuh welcome channel & role DJ: admin
+  // yang cuma mau mematikan log pesan tidak boleh ikut menghapus sapaan server.
+  if (scope === 'logging') return logging;
+
+  return {
+    ...logging,
+    welcomeChannelId: draft.welcomeChannelId,
+    djRoleId: draft.djRoleId,
+  };
+}
+
+/**
+ * Baca pilihan event log.
+ *
+ * `all` (atau semua kotak dicentang) = `null` = semua, sekarang dan untuk
+ * kelompok yang ditambah nanti. Pilihan lain disimpan sebagai peta penuh,
+ * karena `[]` dan `{semua:false}` harus bisa dibedakan: yang pertama mengganti
+ * pilihan, yang kedua cuma berlaku karena opsi tidak dikirim — jangan sampai
+ * pilihan lama berubah jadi "semua" hanya karena satu event baru ditambahkan.
+ */
+function readLoggingEvents(values: string[]): LoggingEvents {
+  const picked = values.filter((value): value is LoggingEvent =>
+    (LOGGING_EVENTS as readonly string[]).includes(value),
+  );
+
+  if (values.includes(ALL_LOGGING_EVENTS) || picked.length === LOGGING_EVENTS.length) return null;
+
+  return Object.fromEntries(LOGGING_EVENTS.map((event) => [event, picked.includes(event)])) as LoggingEvents;
 }
 
 function readModules(values: string[]): ModulesEnabled {
@@ -183,8 +224,22 @@ function readModules(values: string[]): ModulesEnabled {
 function buildComponents(
   draft: GuildConfig,
   t: Translator = defaultTranslator,
+  scope: 'all' | 'logging' = 'all',
 ): ActionRowBuilder<MessageActionRowComponentBuilder>[] {
-  const keys = Object.keys(MODULE_LABELS) as (keyof ModulesEnabled)[];
+  if (scope === 'logging') {
+    return [
+      new ActionRowBuilder<MessageActionRowComponentBuilder>().addComponents(
+        new ChannelSelectMenuBuilder()
+          .setCustomId(ID_LOG)
+          .setPlaceholder(t('config.field.logChannel'))
+          .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
+          .setMinValues(1)
+          .setMaxValues(1),
+      ),
+      loggingEventsRow(draft, t),
+      actionsRow(t),
+    ];
+  }
 
   return [
     new ActionRowBuilder<MessageActionRowComponentBuilder>().addComponents(
@@ -210,27 +265,68 @@ function buildComponents(
         .setMinValues(1)
         .setMaxValues(1),
     ),
-    new ActionRowBuilder<MessageActionRowComponentBuilder>().addComponents(
-      new StringSelectMenuBuilder()
-        .setCustomId(ID_MODULES)
-        .setPlaceholder(t('config.field.modules'))
-        .setMinValues(1)
-        .setMaxValues(keys.length)
-        .addOptions(
-          keys.map((key) => ({
-            label: moduleLabel(key, t),
-            value: key,
-            description: moduleDescription(key, t),
-            default: draft.modules[key],
-          })),
-        ),
-    ),
-    new ActionRowBuilder<MessageActionRowComponentBuilder>().addComponents(
-      new ButtonBuilder().setCustomId(ID_SAVE).setLabel(t('setup.button.save')).setStyle(ButtonStyle.Success),
-      new ButtonBuilder()
-        .setCustomId(ID_CANCEL)
-        .setLabel(t('setup.button.cancel'))
-        .setStyle(ButtonStyle.Secondary),
-    ),
+    modulesRow(draft, t),
+    actionsRow(t),
   ];
+}
+
+
+type Row = ActionRowBuilder<MessageActionRowComponentBuilder>;
+
+/** Satu baris select channel; `null` = nilai tidak dikirim. */
+
+
+
+
+function modulesRow(draft: GuildConfig, t: Translator): Row {
+  const keys = Object.keys(MODULE_LABELS) as (keyof ModulesEnabled)[];
+
+  return new ActionRowBuilder<MessageActionRowComponentBuilder>().addComponents(
+    new StringSelectMenuBuilder()
+      .setCustomId(ID_MODULES)
+      .setPlaceholder(t('config.field.modules'))
+      .setMinValues(0)
+      .setMaxValues(keys.length)
+      .addOptions(
+        keys.map((key) => ({
+          label: moduleLabel(key, t),
+          value: key,
+          description: moduleDescription(key, t),
+          default: draft.modules[key],
+        })),
+      ),
+  );
+}
+
+function loggingEventsRow(draft: GuildConfig, t: Translator): Row {
+  return new ActionRowBuilder<MessageActionRowComponentBuilder>().addComponents(
+    new StringSelectMenuBuilder()
+      .setCustomId(ID_LOGGING_EVENTS)
+      .setPlaceholder(t('config.field.loggingEvents'))
+      .setMinValues(0)
+      .setMaxValues(LOGGING_EVENTS.length + 1)
+      .addOptions(
+        {
+          label: t('config.value.loggingAll'),
+          value: ALL_LOGGING_EVENTS,
+          default: draft.loggingEvents === null,
+        },
+        ...LOGGING_EVENTS.map((event) => ({
+          label: loggingEventLabel(event, t),
+          value: event,
+          default: draft.loggingEvents !== null && draft.loggingEvents[event],
+        })),
+      ),
+  );
+}
+
+/** Simpan + Batal. Selalu baris terakhir, hanya dipasang di halaman akhir. */
+function actionsRow(t: Translator): Row {
+  return new ActionRowBuilder<MessageActionRowComponentBuilder>().addComponents(
+    new ButtonBuilder().setCustomId(ID_SAVE).setLabel(t('setup.button.save')).setStyle(ButtonStyle.Success),
+    new ButtonBuilder()
+      .setCustomId(ID_CANCEL)
+      .setLabel(t('setup.button.cancel'))
+      .setStyle(ButtonStyle.Secondary),
+  );
 }

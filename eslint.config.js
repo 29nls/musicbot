@@ -9,6 +9,8 @@ export default tseslint.config(
       // dependensinya tidak ikut `npm ci` akar, jadi config itu gagal diimpor
       // saat `eslint .` dari akar. Lint dashboard dijalankan dari folder itu.
       'dashboard/**',
+      // `.agents/skills` berisi skill pihak ketiga beserta skrip Node-nya; bukan kode bot.
+      '.agents/**',
       'dist/**',
       'node_modules/**',
       'coverage/**',

@@ -91,6 +91,7 @@ export const EN_COMMAND_TRANSLATIONS: CommandTranslations = {
   },
   help: { en: { name: 'help', description: 'Show the list of available commands' } },
   ping: { en: { name: 'ping', description: 'Check the bot latency and connection status' } },
+  backup: { en: { name: 'backup', description: 'Back up and restore server structure (channels, roles, emojis)' } },
 };
 
 /** Batas Discord untuk deskripsi perintah. */

@@ -17,9 +17,16 @@ input {
   transition: border-color 120ms ease, background-color 120ms ease, transform 120ms ease, box-shadow 120ms ease;
 }
 
-button:hover:not(:disabled),
-a:hover {
-  transform: translateY(-1px);
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 16px;
+}
+
+@media (hover: hover) {
+  button:hover:not(:disabled),
+  a:hover {
+    transform: translateY(-1px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

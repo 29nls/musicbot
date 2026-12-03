@@ -1,5 +1,6 @@
 import { PermissionFlagsBits, type EmbedBuilder, Guild, Message } from 'discord.js';
 import { getLogger } from '../logger/index.js';
+import type { LoggingEvent } from '../config/index.js';
 import { buildRecordInput, resolveLogTarget, type LogRecordMeta } from './record.js';
 import { getLoggingService } from './singleton.js';
 import type { LogCategory } from './types.js';
@@ -8,6 +9,11 @@ export type { LogRecordMeta } from './record.js';
 
 /** Metadata tambahan khusus pemanggilan dari event. */
 export interface DispatchMeta extends LogRecordMeta {
+  /**
+   * Kelompok `/setup logging` milik event ini; menentukan apakah log dikirim.
+   * Kosong = kategori ini yang menentukan (semua kelompok mati → diam).
+   */
+  group?: LoggingEvent;
   /**
    * false = jangan simpan ke riwayat. Dipakai event yang tautan kasusnya sudah
    * dicatat lebih dulu oleh perintah, supaya satu aksi tidak terdua di `/logs`.
@@ -30,7 +36,7 @@ export async function dispatchLog(
   embed: EmbedBuilder,
   meta?: DispatchMeta,
 ): Promise<boolean> {
-  const target = await resolveLogTarget(guild, category);
+  const target = await resolveLogTarget(guild, category, meta);
   if (!target?.enabled) return false;
 
   const service = getLoggingService();

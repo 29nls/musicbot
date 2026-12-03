@@ -144,19 +144,18 @@ sentuh minimal 44px.
 Sudah sesuai: palet, skala tipografi, radius, lebar konten, dan seluruh pasangan
 warna teks lulus AA.
 
-Belum sesuai, dan belum diperbaiki:
+Aturan lintas komponen tinggal di `dashboard/app/globals.css`: `:focus-visible`,
+`cursor: pointer` untuk kontrol yang bisa ditekan, transisi 120ms, penurunan
+opasitas saat `disabled`, `prefers-reduced-motion`, dan satu media query untuk
+`.music-grid` di bawah 820px.
 
-- Belum ada lapisan CSS. Semua gaya masih inline di tiap file, sehingga state
-  hover, focus, dan disabled tidak punya tempat.
-- Tidak ada `:focus-visible` sama sekali, dan tidak ada `cursor: pointer` yang
-  seragam. Ini pelanggaran R-32 dan R-39.
-- Tidak ada media query. Layout mengandalkan `auto-fit`, jadi perilaku di bawah
-  480px belum pernah dinyatakan, apalagi diperiksa.
-- `dashboard/app/servers/[guildId]/page.tsx:253` menaruh teks `#949ba4` (13px)
-  di atas latar `#4a3a12`. Terukur 3,93:1, di bawah ambang 4,5:1. Ini satu-satunya
-  pasangan warna di dashboard yang gagal AA.
-- Komentar di `dashboard/components/ConfigForm.tsx:232` berakhir dengan potongan
-  `jadi_)`, tanda kalimat yang terputus sebelum selesai.
+Belum sesuai:
+
+- Gaya per komponen masih inline; `globals.css` hanya memuat aturan yang dipakai
+  bersama. Ini pilihan sadar agar perubahan tetap surgical, bukan pekerjaan yang
+  menunggu diselesaikan.
+- Perilaku di bawah 720px bergantung pada `auto-fit` dan satu media query untuk
+  grid musik; belum pernah diperiksa secara visual.
 
 ## Cara memakai
 

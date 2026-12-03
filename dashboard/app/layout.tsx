@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Harmony — Dashboard',
+  title: 'Harmony | Dashboard',
   description: 'Melihat dan mengubah konfigurasi bot Harmony untuk server Discord Anda.',
 };
 

@@ -56,6 +56,7 @@ export default {
 
     await dispatchLog(newGuild, 'server', embed, {
       eventKey: 'guildUpdate',
+      group: 'server',
       executorId: entry?.executor?.id ?? null,
     });
   },

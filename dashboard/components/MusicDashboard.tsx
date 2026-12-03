@@ -182,6 +182,8 @@ export function MusicDashboard({ guildId }: { guildId: string }) {
   const [results, setResults] = useState<DashboardTrack[] | null>(null);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
+  const [volumeDraft, setVolumeDraft] = useState('100');
+  const [volumeDirty, setVolumeDirty] = useState(false);
 
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [playlistsLoading, setPlaylistsLoading] = useState(true);
@@ -259,6 +261,12 @@ export function MusicDashboard({ guildId }: { guildId: string }) {
   useEffect(() => {
     setRenameValue(selected?.name ?? '');
   }, [selected]);
+
+  useEffect(() => {
+    if (!volumeDirty) {
+      setVolumeDraft(String(state?.player?.volume ?? 100));
+    }
+  }, [state?.player?.volume, volumeDirty]);
 
   async function sendCommand(command: Record<string, unknown>): Promise<void> {
     setBusy(String(command.kind));
@@ -350,6 +358,15 @@ export function MusicDashboard({ guildId }: { guildId: string }) {
   function playTrack(track: DashboardTrack, mode: 'play' | 'enqueue'): void {
     const target = track.uri ?? `${track.title} ${track.author}`.trim();
     void sendCommand({ kind: mode, query: target, source: 'youtube' });
+  }
+
+  async function applyVolume(): Promise<void> {
+    const level = Number(volumeDraft);
+    if (!Number.isInteger(level) || level < 0 || level > 200) return;
+    if (!player || isBusy) return;
+
+    await sendCommand({ kind: 'volume', level });
+    setVolumeDirty(false);
   }
 
   async function handleBulkPlay(): Promise<void> {
@@ -797,24 +814,44 @@ export function MusicDashboard({ guildId }: { guildId: string }) {
               >
                 {busy === 'loop' ? 'Memproses...' : `Loop: ${player?.loopMode ?? state?.queue.loopMode ?? 'off'}`}
               </button>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#b5bac1', fontSize: 13 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#b5bac1', fontSize: 13 }}>
                 Vol
                 <input
                   type="number"
                   min={0}
                   max={200}
-                  value={player?.volume ?? 100}
+                  value={volumeDraft}
                   disabled={!player || isBusy}
                   onChange={(event) => {
-                    const level = Number(event.target.value);
-                    if (Number.isInteger(level) && level >= 0 && level <= 200) {
-                      void sendCommand({ kind: 'volume', level });
+                    setVolumeDraft(event.target.value);
+                    setVolumeDirty(true);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault();
+                      void applyVolume();
                     }
                   }}
                   style={{ ...INPUT, width: 72, padding: '6px 8px' }}
                   aria-label="Volume pemutar"
                 />
-              </label>
+                <button
+                  type="button"
+                  style={{ ...BUTTON, padding: '6px 10px' }}
+                  onClick={() => void applyVolume()}
+                  disabled={
+                    !player ||
+                    isBusy ||
+                    !volumeDirty ||
+                    !Number.isInteger(Number(volumeDraft)) ||
+                    Number(volumeDraft) < 0 ||
+                    Number(volumeDraft) > 200
+                  }
+                  aria-label="Terapkan volume"
+                >
+                  {busy === 'volume' ? 'Memproses...' : 'Terapkan'}
+                </button>
+              </div>
             </div>
           </section>
 

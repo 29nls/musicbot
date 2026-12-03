@@ -1,7 +1,7 @@
 import { EmbedBuilder } from 'discord.js';
 import { EMBED_COLORS } from '../../config/constants.js';
 import { LOCALE_LABELS, defaultTranslator, toLocale, type Translator } from '../i18n/index.js';
-import { moduleLabel } from './labels.js';
+import { loggingEventsSummary, moduleLabel } from './labels.js';
 import { MODULE_LABELS, type GuildConfig, type ModulesEnabled } from './types.js';
 
 const channel = (id: string | null, t: Translator): string =>
@@ -66,6 +66,7 @@ export function renderConfigEmbed(
         inline: true,
       },
       { name: t('config.field.modules'), value: moduleLines(config.modules, t) },
+      { name: t('config.field.loggingEvents'), value: loggingEventsSummary(config.loggingEvents, t) },
       {
         name: t('config.field.ticketPanel'),
         value: channel(config.ticketPanelChannelId, t),

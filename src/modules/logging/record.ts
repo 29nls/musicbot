@@ -1,9 +1,26 @@
 import type { EmbedBuilder, Guild } from 'discord.js';
 import { getLogger } from '../logger/index.js';
-import { getGuildConfigService } from '../config/index.js';
+import { getGuildConfigService, isLoggingEventOn, type LoggingEvent } from '../config/index.js';
 import { getLoggingService } from './singleton.js';
 import { buildLogSummary } from './summary.js';
 import type { LogCategory, LogRecordInput } from './types.js';
+
+/**
+ * Kelompok `/setup logging` yang bisa mematikan satu kategori `/logging`.
+ *
+ * Kategori yang routing-nya per kategori (`member`, `channel`, …) sudah diatur
+ * admin lewat `/logging set` sengaja **tidak** punya kelompok di sini: kalau
+ * admin mengarahkan kategori ke channel, matinya lewat saklar lain akan
+ * membuat routing itu diam-diam tidak berlaku.
+ */
+const GATE: Partial<Record<LogCategory, readonly LoggingEvent[]>> = {
+  member: ['memberJoin', 'memberLeave'],
+  message: ['messageDelete', 'messageUpdate'],
+  channel: ['channel'],
+  role: ['role'],
+  voice: ['voice'],
+  server: ['server'],
+};
 
 /** Metadata event untuk riwayat log; hanya ID yang perlu diisi manual. */
 export interface LogRecordMeta {
@@ -29,6 +46,7 @@ export interface ResolvedLogTarget {
 export async function resolveLogTarget(
   guild: Guild,
   category: LogCategory,
+  meta?: { group?: LoggingEvent },
 ): Promise<ResolvedLogTarget | null> {
   let config;
   try {
@@ -39,6 +57,19 @@ export async function resolveLogTarget(
   }
 
   if (!config.modules.logging) return { enabled: false, channelId: null };
+
+  // Saklar `/setup logging`. Peta `unspecified` cuma dipakai bila tidak satu pun
+  // kelompok untuk kategori ini dicentang; kalau ada satu saja yang menyala,
+  // event yang tidak membawa meta disebut `unspecified` tetap lolos.
+  const groups = GATE[category];
+  if (groups) {
+    const wants = meta?.group ?? 'unspecified';
+    const allOff = groups.every((group) => !isLoggingEventOn(config.loggingEvents, group));
+
+    if (wants === 'unspecified' ? allOff : !isLoggingEventOn(config.loggingEvents, wants)) {
+      return { enabled: false, channelId: null };
+    }
+  }
 
   let routed: string | null = null;
   try {

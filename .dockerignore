@@ -11,5 +11,7 @@ lavalink
 !lavalink/application.yml
 tests
 data
+backups
 *.md
+dashboard/README.md
 *.log

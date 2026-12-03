@@ -35,7 +35,9 @@ import roleUpdate from '../src/events/logging/roleUpdate.js';
 import stickerCreate from '../src/events/logging/stickerCreate.js';
 import stickerDelete from '../src/events/logging/stickerDelete.js';
 import stickerUpdate from '../src/events/logging/stickerUpdate.js';
-import voiceStateUpdate from '../src/events/logging/voiceStateUpdate.js';
+import voiceJoin from '../src/events/logging/voiceJoin.js';
+import voiceLeave from '../src/events/logging/voiceLeave.js';
+import voiceMove from '../src/events/logging/voiceMove.js';
 import { translator } from '../src/modules/i18n/index.js';
 import { CATEGORY_META, categoryLabel, type LogCategory } from '../src/modules/logging/types.js';
 
@@ -476,7 +478,7 @@ describe('handler perubahan: diam saat tidak ada yang berubah', () => {
     expect(lastMeta()?.eventKey).toBe('messageUpdate');
   });
 
-  it('voiceStateUpdate diam saat tidak ada perubahan sama sekali', async () => {
+  it('voiceJoin diam saat tidak ada perubahan sama sekali', async () => {
     const state = (channelId: string | null) => ({
       channelId,
       serverMute: false,
@@ -487,9 +489,32 @@ describe('handler perubahan: diam saat tidak ada yang berubah', () => {
       member: fakeMember('m1'),
     });
 
-    await voiceStateUpdate.execute(client, state(null) as never, state(null) as never);
+    await voiceJoin.execute(client, state(null) as never, state(null) as never);
 
     expect(mocks.dispatchLog).not.toHaveBeenCalled();
+  });
+
+  it('voice: masuk, keluar, dan pindah channel jadi tiga baris terpisah', async () => {
+    const state = (channelId: string | null) => ({
+      channelId,
+      serverMute: false,
+      serverDeaf: false,
+      selfMute: false,
+      selfDeaf: false,
+      streaming: false,
+      member: fakeMember('m1'),
+    });
+
+    await voiceJoin.execute(client, state(null) as never, state('v1') as never);
+    expect(lastCategory()).toBe('voice');
+
+    await voiceMove.execute(client, state('v1') as never, state('v2') as never);
+    expect(lastCategory()).toBe('voice');
+
+    await voiceLeave.execute(client, state('v2') as never, state(null) as never);
+    expect(lastCategory()).toBe('voice');
+
+    expect(mocks.dispatchLog).toHaveBeenCalledTimes(3);
   });
 });
 

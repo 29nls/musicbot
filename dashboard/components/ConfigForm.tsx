@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { Locale } from '@bot/modules/i18n/types.js';
 import type { ModulesEnabled } from '@bot/modules/config/types.js';
@@ -199,13 +199,25 @@ export function ConfigForm(props: ConfigFormProps) {
   const [draft, setDraft] = useState<FormDraft>(() => toDraft(config));
   const [confirming, setConfirming] = useState<null | string[]>(null);
   const [result, setResult] = useState<null | { tone: 'ok' | 'bad'; title: string; lines: string[] }>(null);
+  const [fieldIssues, setFieldIssues] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const resultRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (result) resultRef.current?.focus();
+  }, [result]);
 
   const body = useMemo(() => buildRequestBody(toDraft(saved), draft), [saved, draft]);
   const changedKeys = Object.keys(body);
 
   function setField(key: DashboardFieldKey, value: string) {
     setResult(null);
+    setFieldIssues((current) => {
+      if (!current[key]) return current;
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
     setDraft((current) => ({ ...current, [key]: value }));
   }
 
@@ -230,7 +242,7 @@ export function ConfigForm(props: ConfigFormProps) {
    * Kalimat konfirmasi untuk semua perubahan besar sekaligus.
    *
    * Modul yang dimatikan ikut di sini: mematikan modul menghentikan pemrosesannya
-   * seketika, jadi_)
+   * seketika, jadi perlu konfirmasi sebelum diterapkan.
    */
   function confirmationLines(): string[] {
     const lines: string[] = [];
@@ -259,6 +271,7 @@ export function ConfigForm(props: ConfigFormProps) {
 
     setBusy(true);
     setResult(null);
+    setFieldIssues({});
 
     try {
       const response = await fetch(`/api/config?guildId=${guildId}`, {
@@ -289,6 +302,11 @@ export function ConfigForm(props: ConfigFormProps) {
         return;
       }
 
+      if (payload.issues?.length) {
+        setFieldIssues(
+          Object.fromEntries(payload.issues.map((issue) => [issue.field, issue.message])),
+        );
+      }
       setResult({ tone: 'bad', title: labels.rejectedTitle, lines: failureLines(payload, labels) });
     } catch {
       setResult({ tone: 'bad', title: labels.rejectedTitle, lines: [labels.network] });
@@ -305,7 +323,11 @@ export function ConfigForm(props: ConfigFormProps) {
 
   return (
     <div style={{ display: 'grid', gap: 20, marginTop: 20 }}>
-      {result ? <ResultBox tone={result.tone} title={result.title} lines={result.lines} /> : null}
+      {result ? (
+        <div ref={resultRef} tabIndex={-1} style={{ outline: 'none' }}>
+          <ResultBox tone={result.tone} title={result.title} lines={result.lines} />
+        </div>
+      ) : null}
 
       <section>
         <h2 style={sectionTitle}>{labels.values}</h2>
@@ -318,7 +340,8 @@ export function ConfigForm(props: ConfigFormProps) {
               options={field.kind === 'role' ? roles : channels}
               labels={labels}
               t={t}
-              disabled={readOnly}
+              disabled={readOnly || busy}
+              error={fieldIssues[field.patchKey] ?? null}
               changed={changedKeys.includes(field.patchKey)}
               onChange={(value) => setField(field.patchKey, value)}
             />
@@ -409,9 +432,10 @@ function Field(props: {
   t: ReturnType<typeof dashboardTranslator>;
   disabled: boolean;
   changed: boolean;
+  error?: string | null;
   onChange: (value: string) => void;
 }) {
-  const { field, value, options, labels, t, disabled, changed, onChange } = props;
+  const { field, value, options, labels, t, disabled, changed, error, onChange } = props;
   const isSelect = field.kind === 'channel' || field.kind === 'role';
   // Opsi yang tidak lagi ada (dihapus di Discord sejak halaman dirender) tetap
   // ditampilkan sebagai ID, supaya nilainya terlihat dan bisa dikosongkan.
@@ -428,11 +452,12 @@ function Field(props: {
           id={`field-${field.patchKey}`}
           value={value}
           disabled={disabled}
+          aria-describedby={`field-help-${field.patchKey}${error ? ` field-error-${field.patchKey}` : ''}`}
           onChange={(event) => onChange(event.target.value)}
           style={inputStyle}
         >
           <option value="">{labels.channelNone}</option>
-          {missing ? <option value={value}>{`${value} — ${t('config.valueChannelMissing', { id: value })}`}</option> : null}
+          {missing ? <option value={value}>{`${value}: ${t('config.valueChannelMissing', { id: value })}`}</option> : null}
           {options.map((option) => (
             <option key={option.id} value={option.id}>
               {option.name}
@@ -446,6 +471,7 @@ function Field(props: {
           id={`field-${field.patchKey}`}
           value={value}
           disabled={disabled}
+          aria-describedby={`field-help-${field.patchKey}${error ? ` field-error-${field.patchKey}` : ''}`}
           onChange={(event) => onChange(event.target.value)}
           style={inputStyle}
         >
@@ -466,6 +492,7 @@ function Field(props: {
           min={field.min}
           max={field.max}
           disabled={disabled}
+          aria-describedby={`field-help-${field.patchKey}${error ? ` field-error-${field.patchKey}` : ''}`}
           onChange={(event) => onChange(event.target.value)}
           style={inputStyle}
         />
@@ -478,16 +505,22 @@ function Field(props: {
           rows={3}
           maxLength={field.maxLength}
           disabled={disabled}
+          aria-describedby={`field-help-${field.patchKey}${error ? ` field-error-${field.patchKey}` : ''}`}
           onChange={(event) => onChange(event.target.value)}
           style={{ ...inputStyle, resize: 'vertical' }}
         />
       ) : null}
 
-      <small style={{ color: '#949ba4' }}>
+      <small id={`field-help-${field.patchKey}`} style={{ color: '#949ba4' }}>
         {t(field.helpKey)}
         {field.min !== undefined ? ` (${field.min}–${field.max})` : ''}
         {field.maxLength !== undefined ? ` (≤ ${field.maxLength})` : ''}
       </small>
+      {error ? (
+        <small id={`field-error-${field.patchKey}`} role="alert" style={{ color: '#f5c2c7' }}>
+          {error}
+        </small>
+      ) : null}
     </div>
   );
 }

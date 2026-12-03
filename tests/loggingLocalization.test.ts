@@ -557,7 +557,9 @@ const EVENT_FILES = [
   'stickerCreate.ts',
   'stickerDelete.ts',
   'stickerUpdate.ts',
-  'voiceStateUpdate.ts',
+  'voiceJoin.ts',
+  'voiceLeave.ts',
+  'voiceMove.ts',
 ];
 
 const EVENT_DIR = 'src/events/logging';
@@ -595,7 +597,6 @@ const LEGACY_TITLES: Partial<Record<MessageKey, string>> = {
   'log.embed.title.voiceJoin': 'Join Voice',
   'log.embed.title.voiceLeave': 'Leave Voice',
   'log.embed.title.voiceMove': 'Pindah Voice',
-  'log.embed.title.voiceState': 'Voice State',
 };
 
 /**
@@ -633,7 +634,6 @@ const TITLE_EMOJI = {
   voiceJoin: '🔊',
   voiceLeave: '🔇',
   voiceMove: '🔁',
-  voiceState: '🎙️',
 } as const;
 
 /**
@@ -710,8 +710,15 @@ describe('penjaga: isi embed event log ikut katalog', () => {
   it('setiap handler mengambil penerjemah untuk guild-nya', async () => {
     const offenders: string[] = [];
 
-    for (const file of await listModuleFiles(EVENT_DIR)) {
+    // Handler boleh pindah ke modul, tapi tidak boleh kehilangan penerjemah.
+    const moved = (await listModuleFiles('src/modules/logging')).filter((path) =>
+      /\/channelLifecycle\.ts$/.test(path),
+    );
+
+    for (const file of [...(await listModuleFiles(EVENT_DIR)), ...moved]) {
       const code = readFileSync(file, 'utf8');
+      // Shim re-export tidak punya logika; translator-nya diuji di file target.
+      if (code.includes('export default ') && !/execute|t\(/.test(code)) continue;
       if (!code.includes('await translatorFor(')) offenders.push(basename(file));
     }
 
@@ -721,7 +728,15 @@ describe('penjaga: isi embed event log ikut katalog', () => {
   it('setiap kunci log.embed yang dipakai ada di kedua bahasa', async () => {
     const used = new Set<string>();
 
-    for (const file of await listModuleFiles(EVENT_DIR)) {
+    for (const file of [
+      ...(await listModuleFiles(EVENT_DIR)),
+      // Handler yang dipindah ke modul (bukan per-event) tetap harus memakai
+      // katalog, bukan kalimat literal. `voiceState.ts` baru: kunci mute/deaf
+      // dipakai bersama voiceJoin/voiceLeave/voiceMove.
+      ...(await listModuleFiles('src/modules/logging')).filter((path) =>
+        /(channelLifecycle|voiceState)\.ts$/.test(path),
+      ),
+    ]) {
       const code = readFileSync(file, 'utf8');
       for (const match of code.matchAll(/t\(\x27(log\.embed\.[a-zA-Z.]+)\x27/g)) {
         if (match[1]) used.add(match[1]);
@@ -742,7 +757,14 @@ describe('penjaga: isi embed event log ikut katalog', () => {
   it('tidak ada kunci log.embed di katalog yang tidak dipakai handler mana pun', async () => {
     const used = new Set<string>();
 
-    for (const file of await listModuleFiles(EVENT_DIR)) {
+    for (const file of [
+      ...(await listModuleFiles(EVENT_DIR)),
+            // Handler yang dipindah ke modul (bukan per-event) tetap harus
+      // memakai katalog, bukan kalimat literal.
+      ...(await listModuleFiles('src/modules/logging')).filter((path) =>
+        /(channelLifecycle|voiceState)\.ts$/.test(path),
+      ),
+    ]) {
       const code = readFileSync(file, 'utf8');
       for (const match of code.matchAll(/t\(\x27(log\.embed\.[a-zA-Z.]+)\x27/g)) {
         if (match[1]) used.add(match[1]);

@@ -4,10 +4,10 @@ Bot Discord serbaguna: pemutaran musik berkualitas tinggi (Lavalink) + moderasi
 komunitas. Ruang lingkup, perintah, dan roadmap lengkap ada di [PRD.md](PRD.md).
 
 > **Status: M5 selesai + Fase 3 (statistik dan dashboard web).**
-> **47 slash command** terdaftar: 21 admin/moderasi (`/ban`, `/unban`, `/kick`,
+> **48 slash command** terdaftar: 22 admin/moderasi (`/ban`, `/unban`, `/kick`,
 > `/timeout`, `/warn`, `/warnings`, `/unwarn`, `/purge`, `/slowmode`, `/lock`,
 > `/unlock`, `/note`, `/case`, `/modprofile`, `/automod`, `/logging`, `/logs`,
-> `/customcommand`, `/reactionrole`, `/ticket`, `/giveaway`), 20 musik (`/play`,
+> `/customcommand`, `/reactionrole`, `/ticket`, `/giveaway`, `/backup`), 20 musik (`/play`,
 > `/queue`, `/nowplaying`, `/skip`, `/pause`, `/resume`, `/stop`, `/disconnect`,
 > `/volume`, `/loop`, `/seek`, `/shuffle`, `/move`, `/remove`, `/filter`,
 > `/lyrics`, `/search`, `/playlist`, `/stats`, `/247`), dan 6 inti (`/setup`,
@@ -85,7 +85,7 @@ Keluarannya memuat dua hal yang bisa disalin ke
 | Isi | Nilai untuk bot ini |
 | --- | --- |
 | Scopes | `bot` lalu `applications.commands` (dua-duanya, berurutan) |
-| Bot Permissions | `1099783334966` |
+| Bot Permissions | `1100857076790` |
 
 Angka itu hasil OR dari 14 izin. **11 di antaranya dipanggil kode secara
 langsung**; sisanya — `Embed Links`, `Read Message History`, dan

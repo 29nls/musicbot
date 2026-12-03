@@ -94,6 +94,7 @@ export default {
 
     await dispatchLog(newChannel.guild, 'channel', embed, {
       eventKey: 'channelUpdate',
+      group: 'channel',
       targetId: newChannel.id,
       caseNumber: link?.caseNumber ?? null,
       record: link === null,

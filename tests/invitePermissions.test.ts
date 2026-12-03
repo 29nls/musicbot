@@ -32,6 +32,7 @@ interface DeclaredPermission {
 const PLATFORM_ONLY: Record<string, string> = {
   ReadMessageHistory: 'isi pesan hanya terbaca di channel yang boleh dibaca bot',
   AttachFiles: 'unggah file ditolak tanpa izin ini; dipakai ekspor /logs dan transkrip tiket',
+  ManageEmojisAndStickers: 'unggah emoji & stiker saat restore backup server',
 };
 
 /** Izin yang menurut kebijakan proyek tidak boleh diminta, apa pun hitungan kode. */

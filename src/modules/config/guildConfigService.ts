@@ -126,6 +126,7 @@ export class GuildConfigService {
       ticketStaffRoleId: null,
       ticketPanelMessageId: null,
       stayChannelId: null,
+      loggingEvents: null,
       modules: { ...this.defaults.modules },
       locale: this.defaults.locale,
     };
