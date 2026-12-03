@@ -59,6 +59,7 @@ function baseConfig(): GuildConfig {
     ticketStaffRoleId: null,
     ticketPanelMessageId: null,
     stayChannelId: null,
+    loggingEvents: null,
     modules: { ...DEFAULT_MODULES },
     locale: 'id',
   };
