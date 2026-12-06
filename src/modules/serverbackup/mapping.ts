@@ -1,11 +1,16 @@
 
-import { ChannelType, type Guild, type GuildChannel } from 'discord.js';
+import { ChannelFlagsBitField, ChannelType, type Guild, type GuildChannel } from 'discord.js';
 import { SNAPSHOT_VERSION } from './types.js';
 import type { ServerSnapshot, BackupRestoreResult, SnapshotChannel, SnapshotEmoji, SnapshotOverwrite, SnapshotRole, SnapshotSticker } from './types.js';
 import { validateSnapshot } from './validation.js';
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function isObfuscated(channel: { flags?: { bitfield: number } | null }): boolean {
+  const bitfield = channel.flags?.bitfield;
+  return bitfield !== undefined && (bitfield & ChannelFlagsBitField.Flags.ChannelObfuscated) !== 0;
 }
 
 function overwritesOf(channel: GuildChannel): SnapshotOverwrite[] {
@@ -36,6 +41,7 @@ export async function buildSnapshot(guild: Guild): Promise<ServerSnapshot> {
 
   const categories = guild.channels.cache
     .filter((c) => c.type === ChannelType.GuildCategory)
+    .filter((c) => !isObfuscated(c))
     .map((c) => ({
       id: c.id,
       name: c.name,
@@ -46,6 +52,7 @@ export async function buildSnapshot(guild: Guild): Promise<ServerSnapshot> {
 
   const channels: SnapshotChannel[] = guild.channels.cache
     .filter((c) => c.type !== ChannelType.GuildCategory)
+    .filter((c) => !isObfuscated(c))
     .map((c) => {
       const ch = c as GuildChannel & {
         topic?: string | null;

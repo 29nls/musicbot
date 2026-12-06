@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ChannelType, Collection } from 'discord.js';
+import { ChannelFlagsBitField, ChannelType, Collection } from 'discord.js';
 import type { Guild } from 'discord.js';
 import { buildSnapshot, restoreSnapshot } from '../src/modules/serverbackup/mapping.js';
 import { SNAPSHOT_VERSION } from '../src/modules/serverbackup/types.js';
@@ -71,6 +71,17 @@ describe('buildSnapshot', () => {
     expect(s.categories.map((c) => c.id)).toEqual(['c1']);
     expect(s.channels).toHaveLength(1);
     expect(s.channels[0]).toMatchObject({ id: 'c2', name: 'umum', topic: 'hai', parentId: 'c1', rateLimitPerUser: 5 });
+  });
+
+  it('abaikan category dan channel ber-flag ChannelObfuscated', async () => {
+    const base = captureGuild();
+    const channels = new Collection<string, unknown>(base.channels.cache);
+    const hidden = new ChannelFlagsBitField(ChannelFlagsBitField.Flags.ChannelObfuscated);
+    channels.set('hc', { id: 'hc', type: ChannelType.GuildCategory, name: '___hidden___', position: 2, flags: hidden, permissionOverwrites: { cache: new Collection() } });
+    channels.set('ht', { id: 'ht', type: ChannelType.GuildText, name: '___hidden___', position: 3, parentId: 'hc', flags: hidden, permissionOverwrites: { cache: new Collection() } });
+    const s = await buildSnapshot(captureGuild({ channels: { cache: channels } }));
+    expect(s.categories.map((c) => c.id)).toEqual(['c1']);
+    expect(s.channels.map((c) => c.id)).toEqual(['c2']);
   });
 
   it('simpan emoji dan sticker', async () => {
