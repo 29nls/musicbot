@@ -1,5 +1,6 @@
 import {
   AuditLogEvent,
+  ChannelFlagsBitField,
   type Guild,
   type GuildBan,
   type GuildMember,
@@ -200,6 +201,7 @@ function fakeChannel(id: string, overrides: Record<string, unknown> = {}) {
     topic: overrides.topic ?? null,
     rateLimitPerUser: overrides.slowmode ?? 0,
     userLimit: overrides.userLimit ?? 0,
+    flags: overrides.flags,
     permissionOverwrites: { cache: new Map((overrides.overwrites as Array<[string, unknown]>) ?? []) },
     isDMBased: () => overrides.isDM ?? false,
   };
@@ -391,6 +393,28 @@ describe('handler perubahan: diam saat tidak ada yang berubah', () => {
 
     expect(mocks.dispatchLog).toHaveBeenCalledTimes(1);
     expect(lastMeta()?.eventKey).toBe('channelUpdate');
+  });
+
+  it('channelCreate dan channelDelete diam untuk channel terobfuskasi', async () => {
+    const hidden = new ChannelFlagsBitField(ChannelFlagsBitField.Flags.ChannelObfuscated);
+
+    await channelCreate.execute(client, fakeChannel('c1', { flags: hidden }) as never);
+    await channelDelete.execute(client, fakeChannel('c1', { flags: hidden }) as never);
+
+    expect(mocks.dispatchLog).not.toHaveBeenCalled();
+  });
+
+  it('channelUpdate diam kalau salah satu sisi terobfuskasi', async () => {
+    const hidden = new ChannelFlagsBitField(ChannelFlagsBitField.Flags.ChannelObfuscated);
+    const visible = new ChannelFlagsBitField(0);
+
+    await channelUpdate.execute(
+      client,
+      fakeChannel('c1', { name: 'Lama', flags: visible }) as never,
+      fakeChannel('c1', { name: 'Baru', flags: hidden }) as never,
+    );
+
+    expect(mocks.dispatchLog).not.toHaveBeenCalled();
   });
 
   it('guildUpdate diam saat tidak ada perubahan', async () => {

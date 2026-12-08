@@ -5,6 +5,8 @@ import {
   progressBar,
   toTrackInfo,
   totalDurationMs,
+  trackSource,
+  voiceStatusText,
 } from '../src/modules/music/track.js';
 import type { RawTrack, TrackInfo } from '../src/modules/music/types.js';
 
@@ -66,6 +68,26 @@ describe('toTrackInfo', () => {
 
     expect(track.durationMs).toBe(0);
     expect(track.isStream).toBe(true);
+  });
+});
+
+describe('voiceStatusText', () => {
+  it('memakai judul dan artis, dipotong ke batas Discord 500 karakter', () => {
+    expect(voiceStatusText(info({ title: 'Judul', author: 'Artis' }))).toBe('Judul - Artis');
+    expect(voiceStatusText(info({ title: 'x'.repeat(600), author: 'a' }))).toHaveLength(500);
+  });
+});
+
+describe('trackSource', () => {
+  it('memisahkan YouTube, SoundCloud, Spotify, lampiran, dan lainnya', () => {
+    expect(trackSource('https://www.youtube.com/watch?v=1')).toBe('youtube');
+    expect(trackSource('https://youtu.be/1')).toBe('youtube');
+    expect(trackSource('https://soundcloud.com/a/b')).toBe('soundcloud');
+    expect(trackSource('https://open.spotify.com/track/1')).toBe('spotify');
+    expect(trackSource('/opt/Lavalink/attachments/a/x.mp3')).toBe('attachment');
+    expect(trackSource(null)).toBe('attachment');
+    expect(trackSource('https://example.com/a.mp3')).toBe('other');
+    expect(trackSource('bukan url')).toBe('attachment');
   });
 });
 

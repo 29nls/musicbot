@@ -83,7 +83,9 @@ function trackInfo(id: number): TrackInfo {
   return toTrackInfo(rawTrack(id), USER);
 }
 
-function buildService(): { service: MusicService; store: SharedMusicState } {
+function buildService(
+  onVoiceStatus?: (event: { guildId: string; channelId: string; status: string | null }) => void,
+): { service: MusicService; store: SharedMusicState } {
   const nodes: MusicNodeOptions[] = [{ host: 'lava', port: 2333, password: 'rahasia' }];
   const config = {
     defaultVolume: 100,
@@ -100,6 +102,7 @@ function buildService(): { service: MusicService; store: SharedMusicState } {
     nodes,
     maxQueueSize: 10,
     sharedState: store,
+    onVoiceStatus,
   });
 
   return { service, store };
@@ -230,6 +233,33 @@ describe('event pemutar memajukan antrean sekali, tepat untuk lagu yang selesai'
     });
     expect(outcome.kind).toBe('added');
     expect((await service.snapshot(GUILD)).current?.title).toBe('Lagu 2');
+  });
+
+  it('melaporkan status voice saat mulai dan menghapusnya saat stop', async () => {
+    const events: Array<{ guildId: string; channelId: string; status: string | null }> = [];
+    const service = buildService((event) => events.push(event)).service;
+
+    await startPlaying(service, foundTracks([rawTrack(1)]));
+
+    expect(events.at(-1)).toEqual({
+      guildId: GUILD,
+      channelId: CHANNEL,
+      status: 'Lagu 1 - Penyanyi',
+    });
+
+    await service.stop(GUILD);
+    expect(events.at(-1)).toEqual({ guildId: GUILD, channelId: CHANNEL, status: null });
+  });
+
+  it('status voice yang gagal tidak menghentikan pemutaran', async () => {
+    const service = buildService(() => {
+      throw new Error('REST mati');
+    }).service;
+
+    const player = await startPlaying(service, foundTracks([rawTrack(1)]));
+
+    expect(player.playTrack).toHaveBeenCalledTimes(1);
+    expect((await service.snapshot(GUILD)).current?.title).toBe('Lagu 1');
   });
 
   it('dua /play bersamaan saat idle tidak menghilangkan lagu salah satunya', async () => {

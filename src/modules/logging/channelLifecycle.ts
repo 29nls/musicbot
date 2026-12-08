@@ -6,8 +6,14 @@ import { AuditLogEvent } from 'discord.js';
 import { ChannelType } from 'discord.js';
 import { findAuditEntry } from '../../modules/logging/audit.js';
 import type { BotEvent } from '../../types/event.js';
+import { isObfuscatedChannel } from './channelVisibility.js';
 
 async function handleCreate(channel: NonThreadGuildBasedChannel): Promise<void> {
+  // Channel yang tidak bisa dilihat bot bukan objek yang bisa dilaporkan:
+  // namanya `___hidden___` dan overwrite-nya deny sintetis. Membiarkannya
+  // masuk hanya menulis data palsu ke riwayat log.
+  if (isObfuscatedChannel(channel)) return;
+
   const entry = await findAuditEntry(channel.guild, AuditLogEvent.ChannelCreate, {
     targetId: channel.id,
   });
@@ -34,6 +40,7 @@ async function handleCreate(channel: NonThreadGuildBasedChannel): Promise<void> 
 
 async function handleDelete(channel: DMChannel | NonThreadGuildBasedChannel): Promise<void> {
   if (channel.isDMBased()) return;
+  if (isObfuscatedChannel(channel)) return;
 
   const entry = await findAuditEntry(channel.guild, AuditLogEvent.ChannelDelete, {
     targetId: channel.id,

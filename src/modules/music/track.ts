@@ -28,6 +28,33 @@ export function describeTrack(track: TrackInfo, maxLength = 60): string {
   return `${label.slice(0, Math.max(maxLength - 1, 1))}…`;
 }
 
+/** Teks status voice channel; batas Discord 500 karakter. */
+export function voiceStatusText(track: TrackInfo): string {
+  const label = `${track.title} - ${track.author}`;
+  return label.slice(0, 500);
+}
+
+/** Sumber track, untuk memisahkan kegagalan YouTube dari sumber lain. */
+export type TrackSource = 'youtube' | 'soundcloud' | 'spotify' | 'attachment' | 'other';
+
+export function trackSource(uri: string | null): TrackSource {
+  if (!uri) return 'attachment';
+
+  let host: string;
+  try {
+    host = new URL(uri).hostname.toLowerCase().replace(/^www\./, '');
+  } catch {
+    // Path lokal Lavalink (hasil unggahan) bukan URL.
+    return 'attachment';
+  }
+
+  if (host === 'youtu.be' || host.endsWith('youtube.com')) return 'youtube';
+  if (host === 'soundcloud.com' || host.endsWith('.soundcloud.com')) return 'soundcloud';
+  if (host === 'spotify.com' || host.endsWith('.spotify.com')) return 'spotify';
+
+  return 'other';
+}
+
 /** Progress bar teks, mis. `▬▬🔘▬▬▬▬▬▬▬▬`. */
 export function progressBar(positionMs: number, durationMs: number, size = 14): string {
   if (!Number.isFinite(durationMs) || durationMs <= 0) return '🔴 live';

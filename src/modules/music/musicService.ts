@@ -29,7 +29,7 @@ import { buildSearchIdentifier } from './search.js';
 import { foundTracks, pickTracks } from './selection.js';
 import { SharedMusicState } from './sharedState.js';
 import type { RandomSource } from './shuffle.js';
-import { toTrackInfo } from './track.js';
+import { toTrackInfo, trackSource, voiceStatusText } from './track.js';
 import {
   buildPlayerSnapshot,
   playerStateKey,
@@ -90,6 +90,15 @@ export interface MusicServiceOptions {
    */
   onTrackFinished?: (event: TrackFinishedEvent) => void;
   /**
+   * Dipanggil saat status voice channel berubah.
+   *
+   * Callback, bukan panggilan REST langsung: modul musik tidak tahu soal
+   * Discord REST dan tes tidak perlu jaringan. Singleton yang mengirim
+   * `PUT /channels/{id}/voice-status`; kegagalan di sana tidak boleh
+   * menghentikan pemutaran.
+   */
+  onVoiceStatus?: (event: VoiceStatusEvent) => void;
+  /**
    * Penyimpanan lampiran audio. Disuntik supaya tes bisa memakai folder
    * sementara sendiri; kalau tidak diisi, dibuat di `cache/attachments`.
    */
@@ -103,6 +112,14 @@ export interface TrackFinishedEvent {
   uri: string | null;
   /** Milidetik yang benar-benar terdengar, bukan durasi lagu. */
   listenedMs: number;
+}
+
+/** Yang dilaporkan ke `onVoiceStatus`. */
+export interface VoiceStatusEvent {
+  guildId: string;
+  channelId: string;
+  /** Teks yang tampil di voice channel; `null` untuk menghapusnya. */
+  status: string | null;
 }
 
 /** Batas default riwayat siklus; cukup untuk satu antrean panjang. */
@@ -689,6 +706,7 @@ export class MusicService {
       this.playedCycles.delete(guildId);
 
       if (player) await player.stopTrack().catch(() => undefined);
+      this.publishVoiceStatus(guildId, null);
       await this.scheduleIdleDisconnect(guildId);
       await this.attachments.release(
         [...queued, ...(stopped ? [stopped] : []), ...cycle].map((track) => track.encoded),
@@ -702,6 +720,9 @@ export class MusicService {
   /** Keluar dari voice channel dan bersihkan seluruh state server ini. */
   async disconnect(guildId: string): Promise<void> {
     return this.withGuildLock(guildId, async () => {
+      // Hapus status sebelum koneksi dilepas; setelah leave, channelId sudah
+      // tidak bisa dibaca.
+      this.publishVoiceStatus(guildId, null);
       await this.resetGuildState(guildId, true);
 
       if (this.manager.players.has(guildId) || this.manager.connections.has(guildId)) {
@@ -953,7 +974,12 @@ export class MusicService {
         // saat di level info, dan lagu yang gagal tetap harus dilewati.
         try {
           getLogger().warn(
-            { guildId, track: event.track.info.title },
+            {
+              guildId,
+              track: event.track.info.title,
+              uri: event.track.info.uri ?? null,
+              source: trackSource(event.track.info.uri ?? null),
+            },
             'Lagu gagal dimuat — lanjut ke berikutnya',
           );
         } catch {
@@ -987,6 +1013,7 @@ export class MusicService {
 
       this.currents.delete(guildId);
       await player.stopTrack().catch(() => undefined);
+      this.publishVoiceStatus(guildId, null);
       await this.scheduleIdleDisconnect(guildId);
     }).catch((error: unknown) => {
       getLogger().error({ err: error, guildId, reason: event.reason }, 'Gagal memajukan antrean setelah lagu berakhir');
@@ -1116,6 +1143,7 @@ export class MusicService {
   private async handleVoiceClosed(guildId: string): Promise<void> {
     await this.withGuildLock(guildId, async () => {
       getLogger().warn({ guildId }, 'Koneksi voice ditutup — state pemutar lokal dibersihkan');
+      this.publishVoiceStatus(guildId, null);
 
       this.currents.delete(guildId);
       this.idleTimers.get(guildId)?.cancel();
@@ -1146,7 +1174,28 @@ export class MusicService {
     void this.attachments.touch(track.encoded);
 
     await player.playTrack({ track: { encoded: track.encoded } });
+    this.publishVoiceStatus(guildId, voiceStatusText(track));
     this.touchPlayerState(guildId);
+  }
+
+  /**
+   * Minta pemilik client memperbarui status voice channel.
+   *
+   * Kegagalan callback (izin hilang, REST down, rate limit) tidak boleh
+   * menghentikan lagu: status adalah hiasan, playback bukan.
+   */
+  private publishVoiceStatus(guildId: string, status: string | null): void {
+    const report = this.options.onVoiceStatus;
+    if (!report) return;
+
+    const channelId = this.botVoiceChannelId(guildId);
+    if (!channelId) return;
+
+    try {
+      report({ guildId, channelId, status });
+    } catch {
+      // Abaikan: status voice bukan syarat pemutaran.
+    }
   }
 
   private async ensurePlayer(guildId: string, channelId: string, shardId: number): Promise<Player> {

@@ -18,6 +18,7 @@ import {
 } from '../../modules/logging/embeds.js';
 import { consumeCaseLink } from '../../modules/moderation/index.js';
 import type { BotEvent } from '../../types/event.js';
+import { isObfuscatedChannel } from '../../modules/logging/channelVisibility.js';
 
 type ChannelSnapshot = Record<string, unknown>;
 
@@ -55,6 +56,9 @@ export default {
     newChannel: DMChannel | NonThreadGuildBasedChannel,
   ): Promise<void> {
     if (newChannel.isDMBased() || oldChannel.isDMBased()) return;
+    // Saat bot kehilangan/ mendapat akses, Discord mengirim satu sisi dengan
+    // nama dan overwrite sintetis. Selisihnya bukan perubahan server.
+    if (isObfuscatedChannel(newChannel) || isObfuscatedChannel(oldChannel)) return;
     const t = await translatorFor(newChannel.guild.id);
 
     const lines = diffValues(snapshot(oldChannel), snapshot(newChannel), [

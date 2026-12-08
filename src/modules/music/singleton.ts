@@ -90,6 +90,19 @@ export function initMusic(client: Client): MusicService {
         listenedMs: event.listenedMs,
       });
     },
+    // Status voice channel: satu PUT saat lagu mulai, satu PUT null saat
+    // berhenti. Kegagalan (403/429/REST mati) hanya debug — pemutaran tidak
+    // boleh bergantung pada hiasan.
+    onVoiceStatus: (event) => {
+      void client.rest
+        .put(`/channels/${event.channelId}/voice-status`, { body: { status: event.status } })
+        .catch((error: unknown) => {
+          getLogger().debug(
+            { err: error, guildId: event.guildId, channelId: event.channelId },
+            'Gagal memperbarui status voice channel',
+          );
+        });
+    },
   });
 
   return service;
