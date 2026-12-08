@@ -474,69 +474,80 @@ export class MusicService {
     const player = await this.ensurePlayer(guildId, voiceChannelId, shardId);
     const config = await this.options.getConfig(guildId);
 
-    if (!this.isPlaying(guildId)) {
-      const [first, ...rest] = tracks;
-      if (!first) return { kind: 'empty' };
+    // Sesi pemutaran ini dimulai ulang: timer idle yang dijadwalkan untuk
+    // kondisi lama (antrean habis) tidak boleh menyala di tengah lagu baru.
+    this.idleTimers.get(guildId)?.cancel();
 
-      const queued = await this.state.add(guildId, rest);
-      await player.setGlobalVolume(clampVolume(config.defaultVolume));
-      await this.applyStoredFilters(guildId, player);
-      await this.startTrack(guildId, player, first);
+    // Bagian di bawah memutuskan "lagu ini yang pertama atau masuk antrean"
+    // dari `currents`, lalu menunggu store dan Lavalink. Tanpa kunci, dua
+    // permintaan bersamaan sama-sama memutarkan lagu pertama.
+    return this.withGuildLock(guildId, async () => {
+      if (!this.isPlaying(guildId)) {
+        const [first, ...rest] = tracks;
+        if (!first) return { kind: 'empty' };
+
+        const queued = await this.state.add(guildId, rest);
+        await player.setGlobalVolume(clampVolume(config.defaultVolume));
+        await this.applyStoredFilters(guildId, player);
+        await this.startTrack(guildId, player, first);
+        this.touchPlayerState(guildId);
+
+        return {
+          kind: 'added',
+          tracks: [first, ...queued.accepted],
+          started: true,
+          position: queued.size,
+          skipped: queued.skipped,
+          ...rejected,
+          spotify: request.spotify,
+          playlistName,
+        };
+      }
+
+      const queued = await this.state.add(guildId, tracks);
+      if (queued.accepted.length === 0) return { kind: 'queue-full' };
       this.touchPlayerState(guildId);
 
       return {
         kind: 'added',
-        tracks: [first, ...queued.accepted],
-        started: true,
+        tracks: queued.accepted,
+        started: false,
         position: queued.size,
         skipped: queued.skipped,
         ...rejected,
         spotify: request.spotify,
         playlistName,
       };
-    }
-
-    const queued = await this.state.add(guildId, tracks);
-    if (queued.accepted.length === 0) return { kind: 'queue-full' };
-    this.touchPlayerState(guildId);
-
-    return {
-      kind: 'added',
-      tracks: queued.accepted,
-      started: false,
-      position: queued.size,
-      skipped: queued.skipped,
-      ...rejected,
-      spotify: request.spotify,
-      playlistName,
-    };
+    });
   }
 
   /** Lewati lagu sekarang; kalau antrean habis, pemutaran dihentikan. */
   async skip(guildId: string): Promise<{ skipped: TrackInfo | null; next: TrackInfo | null }> {
-    const skipped = this.currents.get(guildId) ?? null;
-    const player = this.manager.players.get(guildId);
-    if (!player) return { skipped, next: null };
+    return this.withGuildLock(guildId, async () => {
+      const skipped = this.currents.get(guildId) ?? null;
+      const player = this.manager.players.get(guildId);
+      if (!player) return { skipped, next: null };
 
-    // `/skip` selalu benar-benar melewati: kalau mode `track` ikut dipatuhi di
-    // sini, tombol skip jadi tidak melakukan apa pun, dan itu bukan yang biasa
-    // orang maksudkan saat menekan tombol.
-    const next = await this.advanceToNext(guildId, player, skipped, { respectTrackLoop: false });
+      // `/skip` selalu benar-benar melewati: kalau mode `track` ikut dipatuhi di
+      // sini, tombol skip jadi tidak melakukan apa pun, dan itu bukan yang biasa
+      // orang maksudkan saat menekan tombol.
+      const next = await this.advanceToNext(guildId, player, skipped, { respectTrackLoop: false });
 
-    // Mode `queue` menyimpan lagu yang selesai untuk diputar lagi di siklus
-    // berikutnya, jadi filenya harus tetap ada. Di mode lain lagu yang dilewati
-    // tidak akan kembali.
-    if (skipped && this.loopMode(guildId) !== 'queue') {
-      await this.attachments.release([skipped.encoded]);
-    }
+      // Mode `queue` menyimpan lagu yang selesai untuk diputar lagi di siklus
+      // berikutnya, jadi filenya harus tetap ada. Di mode lain lagu yang dilewati
+      // tidak akan kembali.
+      if (skipped && this.loopMode(guildId) !== 'queue') {
+        await this.attachments.release([skipped.encoded]);
+      }
 
-    if (!next) {
-      await player.stopTrack().catch(() => undefined);
-      await this.scheduleIdleDisconnect(guildId);
-    }
+      if (!next) {
+        await player.stopTrack().catch(() => undefined);
+        await this.scheduleIdleDisconnect(guildId);
+      }
 
-    this.touchPlayerState(guildId);
-    return { skipped, next };
+      this.touchPlayerState(guildId);
+      return { skipped, next };
+    });
   }
 
   async setPaused(guildId: string, paused: boolean): Promise<boolean> {
@@ -653,44 +664,50 @@ export class MusicService {
 
   /** Hentikan pemutaran dan bersihkan antrean (bot tetap di voice channel). */
   async stop(guildId: string): Promise<TrackInfo | null> {
-    const stopped = this.currents.get(guildId) ?? null;
-    const player = this.manager.players.get(guildId);
+    return this.withGuildLock(guildId, async () => {
+      const stopped = this.currents.get(guildId) ?? null;
+      const player = this.manager.players.get(guildId);
 
-    // Lagu yang tersisa dibaca sambil dikosongkan: file lampirannya harus ikut
-    // dilepas, dan setelah queue.clear() daftar itu sudah tidak bisa dibaca.
-    const queued = await this.state.mutateQueue(guildId, (queue) => {
-      const remaining = queue.toArray();
-      queue.clear();
-      return remaining;
+      // Lagu yang tersisa dibaca sambil dikosongkan: file lampirannya harus ikut
+      // dilepas, dan setelah queue.clear() daftar itu sudah tidak bisa dibaca.
+      const queued = await this.state.mutateQueue(guildId, (queue) => {
+        const remaining = queue.toArray();
+        queue.clear();
+        return remaining;
+      });
+      this.currents.delete(guildId);
+      // Siklus ikut dibuang: setelah `/stop` tidak ada lagi lagu yang diputar dalam
+      // siklus ini, dan memegangnya hanya menahan referensi tanpa guna. Filenya
+      // tetap harus dilepas; di mode `queue` lagu siklus hanya dirujuk dari sini.
+      const cycle = this.playedCycles.get(guildId) ?? [];
+      this.playedCycles.delete(guildId);
+
+      if (player) await player.stopTrack().catch(() => undefined);
+      await this.scheduleIdleDisconnect(guildId);
+      await this.attachments.release(
+        [...queued, ...(stopped ? [stopped] : []), ...cycle].map((track) => track.encoded),
+      );
+
+      this.touchPlayerState(guildId);
+      return stopped;
     });
-    this.currents.delete(guildId);
-    // Siklus ikut dibuang: setelah `/stop` tidak ada lagi lagu yang diputar dalam
-    // siklus ini, dan memegangnya hanya menahan referensi tanpa guna.
-    this.playedCycles.delete(guildId);
-
-    if (player) await player.stopTrack().catch(() => undefined);
-    await this.scheduleIdleDisconnect(guildId);
-    await this.attachments.release(
-      [...queued, ...(stopped ? [stopped] : [])].map((track) => track.encoded),
-    );
-
-    this.touchPlayerState(guildId);
-    return stopped;
   }
 
   /** Keluar dari voice channel dan bersihkan seluruh state server ini. */
   async disconnect(guildId: string): Promise<void> {
-    await this.resetGuildState(guildId, true);
+    return this.withGuildLock(guildId, async () => {
+      await this.resetGuildState(guildId, true);
 
-    if (this.manager.players.has(guildId) || this.manager.connections.has(guildId)) {
-      await this.manager.leaveVoiceChannel(guildId).catch((error: unknown) => {
-        getLogger().warn({ err: error, guildId }, 'Gagal keluar dari voice channel');
-      });
-    }
+      if (this.manager.players.has(guildId) || this.manager.connections.has(guildId)) {
+        await this.manager.leaveVoiceChannel(guildId).catch((error: unknown) => {
+          getLogger().warn({ err: error, guildId }, 'Gagal keluar dari voice channel');
+        });
+      }
 
-    // Player sudah tidak ada, jadi lease juga dilepas: guild ini boleh
-    // diambil proses lain tanpa menunggu TTL lima menit.
-    await this.releasePlayerOwnership(guildId);
+      // Player sudah tidak ada, jadi lease juga dilepas: guild ini boleh
+      // diambil proses lain tanpa menunggu TTL lima menit.
+      await this.releasePlayerOwnership(guildId);
+    });
   }
 
   /**
@@ -866,7 +883,11 @@ export class MusicService {
     const guildId = player.guildId;
 
     player.on('end', (event: TrackEndEvent) => {
-      void this.handleTrackEnd(guildId, player, event);
+      // Tanpa catch, satu kegagalan playTrack di sini jadi unhandled rejection
+      // dan guild berhenti maju tanpa jejak selain log proses global.
+      void this.handleTrackEnd(guildId, player, event).catch((error: unknown) =>
+        logger.error({ err: error, guildId }, 'Gagal memproses lagu yang selesai'),
+      );
     });
 
     // Lavalink selalu mengirim 'end' (loadFailed) setelah exception, jadi
@@ -882,9 +903,10 @@ export class MusicService {
       );
     });
 
-    player.on('closed', (event) =>
-      logger.warn({ guildId, code: event.code, reason: event.reason }, 'Koneksi voice ditutup Discord'),
-    );
+    player.on('closed', (event) => {
+      logger.warn({ guildId, code: event.code, reason: event.reason }, 'Koneksi voice ditutup Discord');
+      void this.handleVoiceClosed(guildId);
+    });
   }
 
   private async handleTrackEnd(guildId: string, player: Player, event: TrackEndEvent): Promise<void> {
@@ -892,26 +914,53 @@ export class MusicService {
     // maju dua kali.
     if (event.reason === 'replaced') return;
 
-    const logger = getLogger();
-    if (event.reason === 'loadFailed') {
-      logger.warn({ guildId, track: event.track.info.title }, 'Lagu gagal dimuat — lanjut ke berikutnya');
-    }
+    // Semua jalur yang memajukan antrean lewat kunci guild yang sama: event
+    // `end` yang tertunda tidak boleh memajukan bersamaan dengan `/skip`.
+    await this.withGuildLock(guildId, async () => {
+      if (event.reason === 'loadFailed') {
+        // Log tidak boleh menghentikan kemajuan antrean: logger dengan transport
+        // async (pretty tidak aktif lagi, tapi worker bisa mati) bisa melempar
+        // saat di level info, dan lagu yang gagal tetap harus dilewati.
+        try {
+          getLogger().warn(
+            { guildId, track: event.track.info.title },
+            'Lagu gagal dimuat — lanjut ke berikutnya',
+          );
+        } catch {
+          // Abaikan: kegagalan log bukan kegagalan pemutaran.
+        }
+      }
 
-    const finished = this.currents.get(guildId) ?? null;
-    this.reportFinishedTrack(guildId, player, finished);
+      const finished = this.currents.get(guildId) ?? null;
+      // Event yang tertunda datang setelah `/skip` atau `/stop` sudah
+      // mengganti lagu: `currents` bukan lagi lagu yang dilaporkan event ini,
+      // jadi memajukannya akan memotong lagu baru yang belum terdengar.
+      //
+      // Pengecualian `loadFailed`: Lavalink mengirim event itu untuk lagu yang
+      // tidak pernah benar-benar berbunyi, dan `currents` bisa sudah berisi lagu
+      // berikutnya sejak `startTrack` — membuang event-nya berarti lagu yang
+      // gagal tetap dihitung sebagai yang "sedang diputar".
+      const staleFinished =
+        event.reason !== 'loadFailed' && finished !== null && finished.encoded !== event.track.encoded;
+      if (finished === null || staleFinished) return;
 
-    // Hanya mode `off` yang tidak akan memutar lagu ini lagi: `track` langsung
-    // mengulanginya dan `queue` menyimpannya untuk siklus berikutnya.
-    if (finished && this.loopMode(guildId) === 'off') {
-      await this.attachments.release([finished.encoded]);
-    }
+      this.reportFinishedTrack(guildId, player, finished);
 
-    const next = await this.advanceToNext(guildId, player, finished);
-    if (next) return;
+      // Hanya mode `off` yang tidak akan memutar lagu ini lagi: `track` langsung
+      // mengulanginya dan `queue` menyimpannya untuk siklus berikutnya.
+      if (this.loopMode(guildId) === 'off') {
+        await this.attachments.release([finished.encoded]);
+      }
 
-    this.currents.delete(guildId);
-    await player.stopTrack().catch(() => undefined);
-    await this.scheduleIdleDisconnect(guildId);
+      const next = await this.advanceToNext(guildId, player, finished);
+      if (next) return;
+
+      this.currents.delete(guildId);
+      await player.stopTrack().catch(() => undefined);
+      await this.scheduleIdleDisconnect(guildId);
+    }).catch((error: unknown) => {
+      getLogger().error({ err: error, guildId, reason: event.reason }, 'Gagal memajukan antrean setelah lagu berakhir');
+    });
   }
 
   /** Laporkan lagu yang baru selesai ke pemanggil statistik (kalau ada). */
@@ -983,6 +1032,59 @@ export class MusicService {
     return plan.track;
   }
 
+  /** Siklus yang sedang diputar, per guild: satu perubahan antrean pada satu waktu. */
+  private readonly guildLocks = new Map<string, Promise<unknown>>();
+
+  /**
+   * Urutkan perubahan state satu guild.
+   *
+   * Tanpa ini, dua `/play` bersamaan sama-sama melihat `isPlaying() === false`,
+   * sama-sama memanggil `playTrack`, dan lagu yang diputar belakangan menimpa
+   * lagu sebelumnya lewat event `replaced` — pemanggil pertama tetap
+   * dilaporkan "started" padahal lagunya tidak pernah terdengar. Jalur
+   * dashboard juga menerbitkan perintah tanpa menunggu, jadi dua perintah
+   * bisa tiba bersamaan.
+   *
+   * Antreannya rantai promise, bukan dependency baru. Kunci hanya membungkus
+   * perubahan state dan pemulaan lagu, bukan pencarian ke Lavalink.
+   */
+  private withGuildLock<T>(guildId: string, action: () => Promise<T>): Promise<T> {
+    const previous = this.guildLocks.get(guildId) ?? Promise.resolve();
+    const run = previous.then(action, action);
+    // Rantai tetap hidup walau satu aksi gagal: kegagalan itu milik pemanggil.
+    const tail = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    this.guildLocks.set(guildId, tail);
+    void tail.then(() => {
+      if (this.guildLocks.get(guildId) === tail) this.guildLocks.delete(guildId);
+    });
+
+    return run;
+  }
+
+  /**
+   * Lepas guild ini dari state proses karena koneksinya ditutup Discord.
+   *
+   * 'closed' hanya dicatat sebagai peringatan sebelumnya. Akibatnya `currents`
+   * tetap terisi, `isPlaying()` terus true, `/play` berikutnya hanya
+   * menambahkan antrean tanpa memulai lagu, dan mode 24/7 menolak pindah.
+   * Player yang ditutup tidak bisa dilanjutkan, jadi state lokalnya dibuang.
+   */
+  private async handleVoiceClosed(guildId: string): Promise<void> {
+    await this.withGuildLock(guildId, async () => {
+      getLogger().warn({ guildId }, 'Koneksi voice ditutup — state pemutar lokal dibersihkan');
+
+      this.currents.delete(guildId);
+      this.idleTimers.get(guildId)?.cancel();
+      this.attachedPlayers.delete(guildId);
+      this.filterModes.delete(guildId);
+      this.snapshotWatch.set(guildId, 'gone');
+      void this.writeSnapshot(guildId).catch(() => undefined);
+    });
+  }
+
   /** Simpan riwayat siklus, dipotong agar tidak menahan lagu tanpa batas. */
   private rememberCycle(guildId: string, cycle: TrackInfo[]): void {
     if (cycle.length === 0) {
@@ -1020,6 +1122,15 @@ export class MusicService {
       // Player lama tapi bot tidak lagi di channel itu (koneksi basi/kicked).
       await existing.destroy().catch(() => undefined);
       await this.resetGuildState(guildId);
+    }
+
+    // Shoukaku menolak join kalau guild masih punya entry `connections`,
+    // termasuk koneksi yang sudah mati (channelId null) setelah bot di-kick.
+    // Entry itu tidak pernah dibuang Shoukaku sendiri, jadi lepaskan dulu.
+    if (this.manager.connections.has(guildId)) {
+      await this.manager.leaveVoiceChannel(guildId).catch((error: unknown) => {
+        getLogger().warn({ err: error, guildId }, 'Gagal melepas koneksi voice basi');
+      });
     }
 
     const player = await this.manager.joinVoiceChannel({
@@ -1227,6 +1338,15 @@ export class MusicService {
       logger.warn({ err: error, guildId }, 'Gagal membaca idle timeout — memakai nilai default');
     }
 
+    // Pembacaan konfigurasi menunggu; selama itu lagu baru bisa sudah mulai
+    // diputar dan timer idle yang lama sudah dibatalkan. Timer baru di sini
+    // akan memutus guild yang sedang berbunyi, jadi periksa ulang.
+    if (this.isPlaying(guildId)) {
+      timer.cancel();
+      logger.debug({ guildId }, 'Ada lagu baru saat timer idle disiapkan — timer tidak dipasang');
+      return;
+    }
+
     // Mode 24/7 (PRD §5.2): configured channel = bot harus tinggal. Menjalankan
     // timer di sini akan memutus tepat fitur yang sedang dinyalakan, jadi
     // antrean kosong tidak berarti apa-apa selama mode ini aktif.
@@ -1261,6 +1381,13 @@ export class MusicService {
   }
 
   private async handleIdle(guildId: string): Promise<void> {
+    // Timer bisa menyala setelah lagu baru dimulai (mis. hasil balapan dengan
+    // `/play`). Memutus di sini akan menghapus antrean yang sedang berjalan.
+    if (this.isPlaying(guildId)) {
+      getLogger().debug({ guildId }, 'Timer idle menyala, tapi ada lagu yang diputar — dilewati');
+      return;
+    }
+
     getLogger().info({ guildId }, 'Tidak ada aktivitas — keluar dari voice channel');
     await this.disconnect(guildId);
   }
@@ -1269,9 +1396,12 @@ export class MusicService {
     // Antrean dibaca sebelum dikosongkan supaya file lampiran di dalamnya ikut
     // dilepas; kalau tidak, file hanya menunggu sapuan TTL.
     await this.state.refresh(guildId);
-    const remaining = [...this.state.tracks(guildId), this.currents.get(guildId)].filter(
-      (track): track is TrackInfo => track !== undefined,
-    );
+    const cycle = this.playedCycles.get(guildId) ?? [];
+    const remaining = [
+      ...this.state.tracks(guildId),
+      this.currents.get(guildId),
+      ...cycle,
+    ].filter((track): track is TrackInfo => track !== undefined);
 
     await this.state.reset(guildId);
     this.currents.delete(guildId);
