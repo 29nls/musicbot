@@ -89,6 +89,18 @@ export interface AddQueueResult {
   skipped: number;
   /** Ukuran antrean setelah penambahan. */
   size: number;
+  /**
+   * false = perubahan hanya berlaku di proses ini (store tidak menjawab atau
+   * terus berebut). Pemanggil yang memutarkan lagu dari hasil ini harus
+   * menganggap antrean tersimpan masih bisa berbeda.
+   */
+  persisted: boolean;
+}
+
+/** Hasil satu perubahan antrean: nilai dan status penulisan. */
+export interface MutationResult<T> {
+  value: T;
+  persisted: boolean;
 }
 
 export interface SharedMusicStateOptions {
@@ -172,10 +184,12 @@ export class SharedMusicState {
 
   /** Tambahkan lagu di belakang antrean. */
   async add(guildId: string, tracks: readonly TrackInfo[]): Promise<AddQueueResult> {
-    return this.mutateQueue(guildId, (queue) => {
+    const { value, persisted } = await this.mutateQueuePersisted(guildId, (queue) => {
       const accepted = queue.add(tracks);
       return { accepted: tracks.slice(0, accepted), skipped: tracks.length - accepted, size: queue.size };
     });
+
+    return { ...value, persisted };
   }
 
   /** Ambil lagu berikutnya (FIFO). */
@@ -249,6 +263,22 @@ export class SharedMusicState {
     guildId: string,
     apply: (queue: MusicQueue, record: SharedMusicRecord) => T,
   ): Promise<T> {
+    return (await this.mutateQueuePersisted(guildId, apply)).value;
+  }
+
+  /**
+   * Versi `mutateQueue` yang ikut melaporkan apakah perubahan benar-benar
+   * tersimpan.
+   *
+   * Pemanggil yang memutarkan lagu dari hasil perubahan antrean butuh ini:
+   * menstart lagu dari antrean yang tidak pernah tersimpan berarti lagu itu
+   * hilang dari store dan bisa diputar dua kali setelah proses lain membaca
+   * keadaan lama.
+   */
+  async mutateQueuePersisted<T>(
+    guildId: string,
+    apply: (queue: MusicQueue, record: SharedMusicRecord) => T,
+  ): Promise<MutationResult<T>> {
     // Percobaan terakhir disimpan supaya nilai kembaliannya bisa dikembalikan
     // juga ketika semua percobaan gagal menulis.
     let last: { result: T; next: SharedMusicRecord } | undefined;
@@ -275,20 +305,21 @@ export class SharedMusicState {
       // Baca gagal -> jangan tulis. Lihat catatan di kepala file.
       if (loaded === null) {
         this.remember(guildId, next);
-        return result;
+        return { value: result, persisted: false };
       }
 
       // Tidak ada yang berubah: jangan tulis, supaya lagu yang berakhir dengan
       // antrean kosong tidak membanjiri store dengan record yang identik.
       if (isSameRecord(before, next)) {
         this.remember(guildId, before);
-        return result;
+        return { value: result, persisted: true };
       }
 
       last = { result, next };
 
       const written = await this.writeIfUnchanged(guildId, loaded.raw, next);
-      if (written) return result;
+      if (written === 'written') return { value: result, persisted: true };
+      if (written === 'failed') return { value: result, persisted: false };
 
       // Artinya proses lain menulis antara baca dan tulis kita. Perubahan itu
       // belum hilang dari store, tapi perubahan kita belum masuk. Ulangi dari
@@ -301,16 +332,16 @@ export class SharedMusicState {
 
     // Habis percobaan: penyimpanan terus berebut. Memaksa penulisan di sini
     // berarti menimpa perubahan orang lain, jadi hasilnya hanya berlaku di
-    // proses ini dan dicatat apa adanya.
+    // proses ini dan dilaporkan sebagai tidak tersimpan.
     getLogger().warn(
       { guildId },
       'Antrean masih berebut setelah beberapa percobaan — perubahan hanya berlaku di proses ini',
     );
 
-    if (!last) return undefined as T;
+    if (!last) return { value: undefined as T, persisted: false };
     this.remember(guildId, last.next);
 
-    return last.result;
+    return { value: last.result, persisted: false };
   }
 
   /**
@@ -348,12 +379,12 @@ export class SharedMusicState {
     guildId: string,
     expectedRaw: string | null,
     record: SharedMusicRecord,
-  ): Promise<boolean> {
+  ): Promise<'written' | 'contended' | 'failed'> {
     const store = this.store;
 
     if (!store.compareAndSet) {
       await this.save(guildId, record);
-      return true;
+      return 'written';
     }
 
     try {
@@ -363,13 +394,13 @@ export class SharedMusicState {
       });
 
       this.remember(guildId, record);
-      return written;
+      return written ? 'written' : 'contended';
     } catch (error) {
       // Store gagal menulis: salinan lokal tetap diperbarui supaya guild ini
-      // jalan, dan hasilnya dikembalikan apa adanya.
+      // jalan, tapi hasilnya dilaporkan tidak tersimpan — bukan sukses.
       getLogger().warn({ err: error, guildId }, 'Gagal menulis state musik ke store');
       this.remember(guildId, record);
-      return true;
+      return 'failed';
     }
   }
 

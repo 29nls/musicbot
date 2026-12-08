@@ -140,8 +140,8 @@ describe('urutan shutdown: semua job dihentikan', () => {
     }
   });
 
-  it('server health, store, database, musik, dan client ditutup bersamaan', () => {
-    const shutdown = between('void Promise.allSettled([', ']).then(() => {');
+  it('server health, store, database, musik, dan client semuanya ditutup', () => {
+    const shutdown = between('const shutdown =', "process.once('SIGINT'");
 
     for (const close of [
       'healthServer?.close()',
@@ -152,6 +152,21 @@ describe('urutan shutdown: semua job dihentikan', () => {
     ]) {
       expect(shutdown, `${close} tidak dijalankan saat shutdown`).toContain(close);
     }
+  });
+
+  it('musik dilepas sebelum store dan database ditutup', () => {
+    // Pelepasan lease dan tulisan snapshot memakai store; kalau store ditutup
+    // lebih dulu, guild tetap terkunci sampai TTL dan dashboard menampilkan
+    // pemutar yang sudah mati.
+    const shutdown = between('const shutdown =', "process.once('SIGINT'");
+
+    expect(shutdown.indexOf('await stopMusic()')).toBeGreaterThan(-1);
+    expect(shutdown.indexOf('await stopMusic()')).toBeLessThan(
+      shutdown.indexOf('keyValueStore?.store.close()'),
+    );
+    expect(shutdown.indexOf('await stopMusic()')).toBeLessThan(
+      shutdown.indexOf('disconnectDatabase()'),
+    );
   });
 
   it('tautan kasus dibersihkan, dan tidak bertahan melewati restart', () => {

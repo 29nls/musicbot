@@ -492,6 +492,12 @@ export class MusicService {
         await this.startTrack(guildId, player, first);
         this.touchPlayerState(guildId);
 
+        if (!queued.persisted) {
+          // Antrean hanya hidup di proses ini: masih bisa diputar, tapi
+          // pending-nya akan hilang kalau proses lain membaca keadaan lama.
+          getLogger().warn({ guildId }, 'Sisa antrean tidak tersimpan ke store bersama');
+        }
+
         return {
           kind: 'added',
           tracks: [first, ...queued.accepted],
@@ -788,10 +794,34 @@ export class MusicService {
     this.idleTimers.clear();
     if (this.playerStateTimer) clearInterval(this.playerStateTimer);
     this.playerStateTimer = undefined;
+
+    // Lease dan snapshot harus dilepas sebelum store ditutup: tanpa ini guild
+    // yang ditinggal tetap terkunci sampai TTL lima menit, dan dashboard
+    // menampilkan pemutar yang sudah mati sampai TTL snapshot habis.
+    const owned = [...this.ownedGuilds];
+    for (const guildId of owned) {
+      this.snapshotWatch.set(guildId, 'gone');
+      await this.writeSnapshot(guildId).catch(() => undefined);
+    }
+
     this.state.forgetAll();
 
     const guildIds = [...this.manager.connections.keys()];
     await Promise.allSettled(guildIds.map((guildId) => this.manager.leaveVoiceChannel(guildId)));
+
+    for (const guildId of owned) {
+      this.ownedGuilds.delete(guildId);
+      await this.options.ownership?.release(guildId).catch(() => undefined);
+      await getKeyValueStore().delete(playerStateKey(guildId)).catch(() => undefined);
+    }
+
+    if (this.ownershipTimer) {
+      clearInterval(this.ownershipTimer);
+      this.ownershipTimer = undefined;
+    }
+    this.attachedPlayers.clear();
+    this.filterModes.clear();
+    this.playedCycles.clear();
   }
 
   private attachManagerLogging(): void {
@@ -1002,7 +1032,7 @@ export class MusicService {
     // Satu kali baca-ubah-tulis: `planAdvance` memutuskan dari antrean
     // terbaru, dan hasilnya langsung ditulis di bacaan yang sama, jadi tidak
     // ada celah di mana proses lain bisa menyisipkan lagu di antaranya.
-    const plan = await this.state.mutateQueue(guildId, (queue, record) => {
+    const { value: plan, persisted } = await this.state.mutateQueuePersisted(guildId, (queue, record) => {
       const decision = planAdvance({
         mode: record.loopMode,
         finished,
@@ -1026,6 +1056,17 @@ export class MusicService {
 
     if (plan.action === 'play') {
       this.rememberCycle(guildId, plan.cycle);
+    }
+
+    // Langkah ini tidak tersimpan: lagu tetap diputar (pemutaran tidak boleh
+    // berhenti karena store), tapi diakui di log — dan lagu berikutnya disimpan
+    // lagi ke antrean supaya guild ini tidak kehilangan trek yang belum diputar.
+    if (!persisted) {
+      getLogger().warn(
+        { guildId, track: plan.track.title },
+        'Perubahan antrean tidak tersimpan; lagu berikutnya tetap diputar dan antrean disusun ulang',
+      );
+      await this.state.add(guildId, [plan.track]);
     }
 
     await this.startTrack(guildId, player, plan.track);
@@ -1242,11 +1283,30 @@ export class MusicService {
     this.playerStateTimer.unref?.();
   }
 
-  /** Lepas pantauan snapshot sebuah guild (pemutaran berhenti, bot keluar). */
+  /**
+   * Lepas pantauan snapshot sebuah guild (pemutaran berhenti, bot keluar).
+   *
+   * Snapshot di store hanya dihapus kalau memang milik proses ini. Proses lama
+   * yang baru saja kehilangan lease masih bisa menjalankan jalur ini; tanpa
+   * pemeriksaan owner, ia akan menghapus snapshot milik pemilik baru.
+   */
   private forgetPlayerState(guildId: string): void {
     this.snapshotWatch.delete(guildId);
-    void getKeyValueStore()
-      .delete(playerStateKey(guildId))
+
+    const ownership = this.options.ownership;
+    if (!ownership?.available) {
+      void getKeyValueStore().delete(playerStateKey(guildId)).catch(() => undefined);
+      return;
+    }
+
+    void ownership
+      .ownerOf(guildId)
+      .then((owner) => {
+        if (owner === null || owner === ownership.instanceId) {
+          return getKeyValueStore().delete(playerStateKey(guildId));
+        }
+        return undefined;
+      })
       .catch(() => undefined);
 
     if (this.snapshotWatch.size === 0 && this.playerStateTimer) {
@@ -1295,8 +1355,45 @@ export class MusicService {
       this.ownedGuilds.delete(guildId);
       getLogger().warn(
         { guildId },
-        'Kepemilikan player guild ini diambil proses lain — guild dikeluarkan dari daftar lokal',
+        'Kepemilikan player guild ini diambil proses lain — player lokal dilepas',
       );
+
+      // Lease hilang tapi player tetap hidup berarti dua proses menyentuh guild
+      // yang sama: proses ini masih memutar lagu, masih memajukan antrean
+      // bersama, dan masih menulis snapshot. Itu persis yang dijaga lease.
+      // Player lokal dilepas; proses pemilik baru yang melanjutkan.
+      await this.teardownOrphan(guildId);
+    }
+  }
+
+  /**
+   * Lepas player guild yang lease-nya sudah dipegang proses lain.
+   *
+   * Tidak memakai `disconnect()`: antrean juga milik bersama, dan menghapusnya
+   * akan mencabut antrean dari proses pemilik baru. Yang dibersihkan hanya
+   * state proses ini.
+   */
+  private async teardownOrphan(guildId: string): Promise<void> {
+    try {
+      this.currents.delete(guildId);
+      this.idleTimers.get(guildId)?.cancel();
+      this.idleTimers.delete(guildId);
+      this.attachedPlayers.delete(guildId);
+      this.filterModes.delete(guildId);
+      this.playedCycles.delete(guildId);
+      this.snapshotWatch.set(guildId, 'gone');
+      void this.writeSnapshot(guildId).catch(() => undefined);
+
+      if (this.manager.players.has(guildId) || this.manager.connections.has(guildId)) {
+        await this.manager.leaveVoiceChannel(guildId).catch((error: unknown) => {
+          getLogger().warn({ err: error, guildId }, 'Gagal melepas player guild yang lease-nya hilang');
+        });
+      }
+    } finally {
+      if (this.ownedGuilds.size === 0 && this.ownershipTimer) {
+        clearInterval(this.ownershipTimer);
+        this.ownershipTimer = undefined;
+      }
     }
   }
 

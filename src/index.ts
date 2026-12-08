@@ -269,18 +269,28 @@ function registerProcessHandlers(bot: BotClient): void {
     const forceExit = setTimeout(() => process.exit(1), 10_000);
     forceExit.unref();
 
-    void Promise.allSettled([
-      healthServer?.close() ?? Promise.resolve(),
-      configInvalidationStop?.() ?? Promise.resolve(),
-      dashboardMusicStop?.() ?? Promise.resolve(),
-      keyValueStore?.store.close() ?? Promise.resolve(),
-      disconnectDatabase(),
-      stopMusic(),
-      bot.destroy(),
-    ]).then(() => {
+    // Urutannya bagian dari kontrak. Sebelumnya semuanya ditutup bersamaan,
+    // padahal jalur musik (pelepasan lease, tulisan snapshot) dan perintah
+    // dashboard yang sedang berjalan butuh store dan database yang masih hidup.
+    // Jadi: hentikan pemasok pekerjaan, lepas musik dulu (memakai store), baru
+    // tutup store dan database, terakhir klien Discord.
+    void (async () => {
+      await Promise.allSettled([
+        healthServer?.close() ?? Promise.resolve(),
+        configInvalidationStop?.() ?? Promise.resolve(),
+        dashboardMusicStop?.() ?? Promise.resolve(),
+      ]);
+
+      await stopMusic();
+
+      await keyValueStore?.store.close().catch(() => undefined);
+      await disconnectDatabase().catch(() => undefined);
+
+      await bot.destroy().catch(() => undefined);
+
       logger.info('Bot berhenti dengan bersih');
       process.exit(0);
-    });
+    })();
   };
 
   process.once('SIGINT', shutdown);

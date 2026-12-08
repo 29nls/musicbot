@@ -81,6 +81,13 @@ export class AttachmentStore {
   private readonly now: () => number;
   /** encoded track → path file bot. */
   private readonly files = new Map<string, string>();
+  /**
+   * Path yang masih terdaftar, untuk pengecekan cepat saat sapuan.
+   *
+   * Diturunkan dari `files` setiap kali isinya berubah. Sapuan memanggil ini
+   * per file; membangun ulang Set di dalam loop file akan jadi O(n·m).
+   */
+  private readonly registeredPaths = new Set<string>();
   private sweepTimer: ReturnType<typeof setInterval> | undefined;
 
   constructor(options: AttachmentStoreOptions) {
@@ -139,6 +146,18 @@ export class AttachmentStore {
   /** Ingat file milik sebuah track, supaya bisa dihapus saat track dilepas. */
   register(encoded: string, path: string): void {
     this.files.set(encoded, path);
+    this.registeredPaths.add(path);
+  }
+
+  /** Catat path yang tidak lagi terdaftar, supaya sapuan bisa menghapusnya. */
+  private unregister(encoded: string): string | undefined {
+    const path = this.files.get(encoded);
+    if (path === undefined) return undefined;
+
+    this.files.delete(encoded);
+    this.registeredPaths.delete(path);
+
+    return path;
   }
 
   /**
@@ -161,10 +180,8 @@ export class AttachmentStore {
     const paths: string[] = [];
 
     for (const encoded of encodeds) {
-      const path = this.files.get(encoded);
-      if (!path) continue;
-      this.files.delete(encoded);
-      paths.push(path);
+      const path = this.unregister(encoded);
+      if (path !== undefined) paths.push(path);
     }
 
     await Promise.all(paths.map((path) => this.unlink(path)));
@@ -172,8 +189,8 @@ export class AttachmentStore {
 
   /** Hapus file yang belum sempat terdaftar (mis. resolve gagal). */
   async releasePath(path: string): Promise<void> {
-    for (const [encoded, registered] of this.files) {
-      if (registered === path) this.files.delete(encoded);
+    for (const [encoded, registered] of [...this.files]) {
+      if (registered === path) this.unregister(encoded);
     }
     await this.unlink(path);
   }
@@ -196,6 +213,12 @@ export class AttachmentStore {
         if (!entry.isFile()) continue;
 
         const path = resolve(entry.parentPath, entry.name);
+
+        // File yang masih terdaftar sedang dipakai antrean: umur file bukan alasan
+        // untuk menghapusnya, karena lagu bisa menunggu lebih lama dari TTL.
+        // Dereferensikan lewat `release()`; yang disapu di sini hanya orphan.
+        if (this.registeredPaths.has(path)) continue;
+
         const stats = await stat(path).catch(() => null);
         if (!stats || now - stats.mtimeMs <= this.ttlMs) continue;
 
@@ -205,8 +228,8 @@ export class AttachmentStore {
         }
       }
 
-      for (const [encoded, path] of this.files) {
-        if (swept.has(path)) this.files.delete(encoded);
+      for (const [encoded, path] of [...this.files]) {
+        if (swept.has(path)) this.unregister(encoded);
       }
     } catch (error) {
       // Folder belum ada (belum ada unggahan) bukan kegagalan.

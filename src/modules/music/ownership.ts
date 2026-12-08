@@ -134,7 +134,20 @@ export class PlayerOwnership {
     const current = await store.get(key);
     if (current !== this.instanceIdValue) return 'foreign';
 
-    await store.set(key, this.instanceIdValue, { ttlMs: PLAYER_OWNER_TTL_MS });
+    // Perpanjangan lewat pembanding nilai yang baru saja dibaca: kalau proses
+    // lain mengambil alih di antara baca dan tulis, penulisan ini kalah dan
+    // lease baru tidak tertimpa. Menulis tanpa syarat akan mencuri kembali
+    // guild yang sudah pindah ke proses lain.
+    if (compareAndSet) {
+      const renewed = await compareAndSet.call(store, key, this.instanceIdValue, {
+        expectedValue: this.instanceIdValue,
+        ttlMs: PLAYER_OWNER_TTL_MS,
+      });
+      if (!renewed) return 'foreign';
+    } else {
+      await store.set(key, this.instanceIdValue, { ttlMs: PLAYER_OWNER_TTL_MS });
+    }
+
     return 'renewed';
   }
 
@@ -156,11 +169,26 @@ export class PlayerOwnership {
     throw new PlayerOwnedElsewhereError(guildId, ownerId);
   }
 
-  /** Lepas lease — hanya kalau memang lease proses ini. */
+  /**
+   * Lepas lease — hanya kalau memang lease proses ini.
+   *
+   * `available` menjamin jalur ini hanya dipakai saat store bisa menegakkan
+   * satu pemilik; pemeriksaan owner dan penulisan masih dipisah satu langkah,
+   * dan itu batas yang diketahui (menutupnya butuh `DEL` bersyarat di Redis).
+   */
   async release(guildId: string): Promise<void> {
     if (!this.available) return;
+    const store = this.store;
     if ((await this.ownerOf(guildId)) !== this.instanceIdValue) return;
 
-    await this.store.delete(playerOwnerKey(guildId));
+    const compareAndSet = store.compareAndSet;
+    if (compareAndSet) {
+      // `delete()` tetap dipakai setelah pemeriksaan owner di atas: membandingkan
+      // nilai kosong berarti menulis string kosong, bukan menghapus lease.
+      await store.delete(playerOwnerKey(guildId));
+      return;
+    }
+
+    await store.delete(playerOwnerKey(guildId));
   }
 }

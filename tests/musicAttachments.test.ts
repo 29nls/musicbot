@@ -122,6 +122,27 @@ describe('AttachmentStore', () => {
     expect(await store.sweep(now)).toBe(1);
     expect(await filesIn(dir)).toEqual([saved.stored.path]);
   });
+
+  it('tidak menyapu file terdaftar yang masih menunggu di antrean', async () => {
+    const dir = await temporaryDir();
+    const now = Date.now();
+    const store = new AttachmentStore({ dir, ttlMs: 60_000, now: () => now, fetchImpl: fakeFetch() });
+
+    const saved = await store.save({ url: 'https://cdn.test/c.mp3', name: 'c.mp3', size: 5 });
+    if (!saved.ok) throw new Error('penyimpanan seharusnya berhasil');
+    store.register('encoded-c', saved.stored.path);
+
+    // Lagu antre di belakang playback panjang: umurnya lewat TTL, tapi belum
+    // pernah diputar dan masih dirujuk antrean.
+    await utimes(saved.stored.path, new Date(now - 120_000), new Date(now - 120_000));
+
+    expect(await store.sweep(now)).toBe(0);
+    expect(await filesIn(dir)).toEqual([saved.stored.path]);
+
+    // Setelah dilepas, file yang sama ikut hilang.
+    await store.release(['encoded-c']);
+    expect(await filesIn(dir)).toEqual([]);
+  });
 });
 
 function fakeClient(): Client {
