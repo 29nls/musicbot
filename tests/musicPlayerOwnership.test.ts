@@ -38,6 +38,7 @@ function fakePlayer(guildId: string) {
 }
 
 interface StubbableManager {
+  connections: Map<string, { channelId: string | null }>;
   joinVoiceChannel: (options: { guildId: string; channelId: string; shardId: number }) => Promise<unknown>;
   leaveVoiceChannel: (guildId: string) => Promise<unknown>;
 }
@@ -106,6 +107,27 @@ describe('MusicService dan kepemilikan player (§5.3)', () => {
     await service.disconnect(GUILD);
     expect(await ownership.ownerOf(GUILD)).toBeNull();
     expect(await other.claim(GUILD)).toBe('acquired');
+  });
+
+  it('melepas koneksi voice basi sebelum join ulang', async () => {
+    const service = buildService();
+    const manager = (service as unknown as { manager: StubbableManager }).manager;
+
+    // Keadaan setelah bot di-kick: Shoukaku masih menyimpan entry connections
+    // dengan channelId null, dan join berikutnya ditolak.
+    manager.connections.set(GUILD, { channelId: null });
+    manager.joinVoiceChannel = async (options) => {
+      if (manager.connections.has(options.guildId)) {
+        throw new Error('This guild already have an existing connection');
+      }
+      return fakePlayer(options.guildId);
+    };
+    manager.leaveVoiceChannel = async (guildId) => {
+      manager.connections.delete(guildId);
+    };
+
+    await expect(service.joinStayChannel(GUILD, CHANNEL, 0)).resolves.toBeUndefined();
+    expect(manager.connections.has(GUILD)).toBe(false);
   });
 
   it('tanpa ownership injected, MusicService tidak memblokir apa pun', async () => {
