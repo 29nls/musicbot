@@ -1,0 +1,47 @@
+# HARMONY-RESEARCH-003-VERIFY — verification of the previously UNVERIFIED items
+
+TASK ID: HARMONY-RESEARCH-003-VERIFY
+DATE: 2026-12-08 (UTC)
+BASELINE: `8779a28` (branch `fix/ci-lint-config`); verification only, no upgrade, no source change.
+SCOPE: every item listed in `HARMONY-RESEARCH-003.md` §D, plus the local lock/manifest drift it raised.
+
+Status vocabulary: **PASS** = verified with cited evidence; **BLOCKED** = environment prevents the check; **NOT TESTED** = no runtime test performed.
+
+## Result summary
+
+| # | Previously UNVERIFIED | Now | Evidence |
+|---|---|---|---|
+| 1 | discord.js v14.28.1 tolerance of the 2026-11-30 `USER_JOIN.actor` field | **PASS (static)** | Discord changelog says the field is additive (`docs.discord.com/developers/change-log.md:22-24`). The actual `discord.js@14.28.1` tarball was unpacked and inspected: `package/src/structures/Message.js` has zero `actor` references and reads only known fields; the only `actor` match in `package/src` is the substring inside `CacheFactory` (`util/Options.js`). `discord-api-types` v10 message typings also have no `actor`. An extra JSON property is ignored, not validated. Runtime test with a real gateway payload: **NOT TESTED** (bot not running). |
+| 2 | Scope of discord.js v15 breaking changes | **PASS** | Official v15 guide (`raw.githubusercontent.com/discordjs/discord.js/main/apps/guide/content/docs/v15/index.mdx`, fetched 2026-12-08) explicitly says v15 is **pre-release** and not recommended for production. Relevant removals: `fetchReply` reply option → `withResponse`; `ephemeral` reply option → `MessageFlags.Ephemeral`; `ActionRow.from()`; `Client#emojis`; `BaseInteraction#isAnySelectMenu()`; `client.on('ready')` → `clientReady`; shard lifecycle client events. Local code scan: no `fetchReply:`/`ephemeral:` options, no `ActionRow.from`, no `client.emojis`, no shard events. It does use `Events.ClientReady` (`src/events/clientReady.ts:7`), which the guide keeps compatible. One call site uses `interaction.fetchReply()` method (`src/commands/admin/backup.ts:155`); the guide only removes the *option*, so that method is not proven broken. Decision remains **SKIP** while v15 is pre-release. |
+| 3 | Scope of `@discordjs/voice` 1.0 | **BLOCKED** | No stable 1.0; npm `latest` is still 0.19.2. The published changelog ends at 0.19.2 (2026-03-13) and has no 1.0.0 section (`raw.githubusercontent.com/discordjs/discord.js/main/packages/voice/CHANGELOG.md`). Only a `dev` dist-tag 1.0.0-dev exists. No official migration guide to read. Decision **SKIP** (dev only). |
+| 4 | TypeScript 7 breaking changes | **PASS (with blocker)** | Official announcement (devblogs.microsoft.com/typescript/announcing-typescript-7-0/, 2026-07-08) lists defaults/hard errors: `types: []`, `rootDir: .`, `strict: true`, `module: esnext`, removal of `baseUrl`, `moduleResolution: node/node10`, `target: es5`, etc. Empirical: `npx -y -p typescript@7.0.2 tsc -p tsconfig.json --noEmit` → **exit 0**; `tsconfig.test.json` → **exit 0**; dashboard `tsconfig.json` → **exit 0**. Blocker is tooling, not code: `typescript-eslint@8.75.0` (latest) still declares peer `typescript >=4.8.4 <6.1.0`, so lint would break; TS7 also ships no compiler API (blog recommends `@typescript/typescript6` alias). Decision **WATCH** until typescript-eslint supports it. |
+| 5 | Prisma 8 breaking changes | **PASS** | Official guide (`prisma.io/docs/guides/upgrade-prisma-orm.md`, fetched 2026-12-08) states **Prisma 8 is a release candidate** and the PostgreSQL path installs a new set of `@prisma/orm-*` packages (`@prisma/orm-postgres@8.0.0-rc.28`, orm-framework/family-sql/target-postgres/toolchain) and a Prisma 8 **contract** (`prisma7Schema(...)`, `definePrismaConfig`). The detailed guide says to leave `@prisma/client`, `@prisma/adapter-pg` and the generated client in place initially, then remove them. Harmony currently imports generated `src/generated/prisma` and `@prisma/adapter-pg` (`src/services/database.ts:3`, `prisma/schema.prisma:8-16`). This is not a version bump; it is a query/contract migration. Decision **SKIP** RC. |
+| 6 | Next.js 16.5.1 patch contents / Next 16 breaking changes | **PASS (with blocker)** | Registry: `next` `latest` 16.5.1 published 2026-12-07T13:04Z; `backport` tag is 15.5.29, which is what dashboard locks. Official upgrade guide (nextjs.org/docs/app/guides/upgrading/version-16) says **Turbopack is default** for `next build`, and *if the project has a webpack config and runs `next build`, the build fails to prevent misconfiguration*; escapes are `--webpack` or migrating the config. `dashboard/next.config.mjs:33` defines a `webpack` function, so a naive 16 upgrade fails. Async `params` is already handled in the 3 dynamic pages. Decision **WATCH**, not a drop-in. |
+| 7 | Exact publish day of `@types/react` 19.3.3 | **PASS** | Registry `time`: 19.3.0 2026-09-09T18:08Z; 19.3.1 2026-11-24T19:05Z; 19.3.2 2026-11-25T08:36Z; 19.3.3 2026-11-25T14:37Z. |
+| 8 | Running Lavalink version behind floating `4-alpine` | **PASS for image; BLOCKED for container** | GHCR manifest for `ghcr.io/lavalink-devs/lavalink:4-alpine` resolves to an amd64 config blob whose label is `org.opencontainers.image.version = 4.2.2-alpine`, created 2026-03-06T23:34Z. That is the DAVE-capable 4.2.2 line. The *running* container digest cannot be read: `/var/run/docker.sock` is permission-denied for `flowpa`; ports 2333 and 8080 are closed. So "image tag supplies 4.2.2" is proven; "the deployed container is that image" is **NOT TESTED**. |
+| 9 | soundy upstream versioning semantics | **PASS** | GitHub atom feed latest entry is `v1.1.1` (2026-11-15T16:22Z); feed also contains duplicate `1.0.4` and `v1.0.4` entries (2026-11-13), so the repo's tags are not monotonic. The highest semver and newest entry is v1.1.1, matching the pinned jar. Treat v1.1.1 as latest, but note the duplicate-tag oddity. |
+| 10 | Dashboard CDN image URLs needing `.avif` awareness | **PASS (static)** | Search of `dashboard/app` and `dashboard/lib` for `avatarURL|displayAvatarURL|iconURL|bannerURL|imageURL|.avif` = **0 hits**. The only avatar use is `src/events/guildMemberAdd.ts:45` and `guildMemberRemove.ts:42` (`displayAvatarURL()` with no extension), and `src/modules/serverbackup/mapping.ts:99` (`guild.iconURL()`). No explicit format/extension selection, so a new optional AVIF CDN variant does not break existing calls. Visual CDN behavior: **NOT TESTED**. |
+| 11 | Multi-process Redis behavior (CAS/lease/queue) | **BLOCKED** | Redis port 6379 is closed, `redis-server`/`redis-cli` are not installed, and Docker is not accessible as `flowpa`. `RedisKeyValueStore.compareAndSet` uses a Lua `EVAL` script (`src/services/kvStore.ts:267-280`), which is the intended atomic primitive, but no real-Redis two-process test was run. `MemoryKeyValueStore` tests only prove single-process semantics. |
+| 12 | Remote possibility outside the official Discord changelog | **NOT TESTED** | The official changelog `.md` was fetched and parsed (2026-12-07 modified page); no separate support-article crawl was performed. |
+
+## Additional verified facts (new, not in the original §D)
+
+- **`@prisma/adapter-pg` lock drift is real and actionable.** Both locks pin 7.10.0 while 7.10.1 is available (`npm outdated`, `package-lock.json` parse). Manifests are `^7.10.0`, so a normal install would take 7.10.1. This was missed in HARMONY-RESEARCH-002 and is the only in-range dependency gap found beyond the already-applied patch set.
+- **Lavalink plugin versions are current.** `lavasrc-plugin` Maven metadata reports `<latest>4.8.3</latest>`, `<release>4.8.3</release>`, lastUpdated `20260522171530`; GitHub atom agrees (4.8.3, 2026-05-22T17:16Z). The earlier 1.18.2 reading for “LavaSrc” was a feed-file mix-up in the research pass, not an upstream fact.
+- **Next 16.5.1 is a patch on the 16 line**, published 2026-12-07. The dashboard's 15.5.29 is the `backport` tag, not `latest`; staying on 15.5.29 is deliberate and postcss-override-dependent.
+- **TypeScript 7 typecheck passes today** on root, test and dashboard projects. This lowers the TS7 risk from “unknown compile breakage” to “tooling/ESLint incompatibility and CI policy”; it does not justify adopting it now.
+
+## What this changes in the recommendation
+
+No ADOPT item is invalidated. The verification makes three things sharper:
+
+1. **Lavalink DAVE:** the image tag is proven 4.2.2-alpine; the remaining check is only whether the deployed container is that digest. That is an operator `/v4/info` check, not a code change.
+2. **TypeScript 7:** do not spend a migration yet; the blocker is `typescript-eslint` peer range, not our code.
+3. **Next 16:** do not attempt a naive bump; the existing `webpack` config in `dashboard/next.config.mjs` will fail `next build` under Turbopack default. A migration needs either `--webpack` or a Turbopack-compatible `extensionAlias` replacement.
+4. **Prisma 8:** RC only, and the official path replaces the client/adapter with `@prisma/orm-*` plus a contract. No action.
+
+## Limits
+
+- Bot, Lavalink, Redis and the health endpoint were all down at verification time (ports 2333/8080/6379 closed), so every runtime claim above is either static or image-level, never an E2E pass.
+- Docker daemon is inaccessible to `flowpa`; running-container version and digest remain unverified.
+- No dependency was installed into the repository; the TS7 check used a temporary `npx` toolchain and left `package.json`/lockfiles untouched (`git status` clean for manifests).

@@ -87,6 +87,8 @@ Maven Central (`repo1.maven.org`) returns 404 for both plugin coordinates — th
 
 ## D. Claims NOT verified (UNVERIFIED)
 
+> Verification follow-up (2026-12-08): see `agent/reports/HARMONY-RESEARCH-003-VERIFY.md`. It resolves the items that could be checked (v15 guide, TypeScript 7, Prisma 8, Next 16, `@types/react` date, Lavalink image, soundy tags) and records the runtime-only ones as BLOCKED (running container, real Redis, E2E voice).
+
 - UNVERIFIED: discord.js v14 (14.28.1) tolerance of the 2026-11-30 `USER_JOIN` `actor` field — no release notes / type check performed; additive-field assumption only.
 - UNVERIFIED: scope of @discordjs/voice 1.0.0 and discord.js v15 breaking-change lists beyond (a) 002's summary and (b) registry `engines` (`>=24.17.0`); no migration guide read in this pass.
 - UNVERIFIED: Prisma 8 breaking changes (CLI `latest` = 8.0.0-rc.40) and whether `@prisma/client` 8 will follow the CLI tag; effect 4.x compatibility through `@prisma/config`; undici 7/8 requirement of discord.js v15-dev.
