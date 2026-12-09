@@ -47,6 +47,8 @@ export interface InstanceMetrics {
   uptimeSeconds: number;
   guildCount: number;
   tracksPlayed: number;
+  voice: { closed: number; rejoined: number };
+  playerContention: number;
   interactions: Record<InteractionKind, { total: number; errors: number }>;
   lavalink: LavalinkMetrics;
 }
@@ -65,6 +67,8 @@ export interface FleetMetrics {
   uptimeSeconds: number;
   guildCount: number;
   tracksPlayed: number;
+  voice: { closed: number; rejoined: number };
+  playerContention: number;
   interactions: Record<InteractionKind, FleetCounters>;
   commandErrorRate: number;
   lavalink: {
@@ -94,6 +98,9 @@ export function mergeInstances(instances: readonly InstanceMetrics[]): FleetMetr
   };
   let guildCount = 0;
   let tracksPlayed = 0;
+  let voiceClosed = 0;
+  let voiceRejoined = 0;
+  let playerContention = 0;
   let uptimeSeconds = 0;
   let reachable = 0;
   let unreachable = 0;
@@ -103,6 +110,9 @@ export function mergeInstances(instances: readonly InstanceMetrics[]): FleetMetr
   for (const instance of instances) {
     guildCount += instance.guildCount;
     tracksPlayed += instance.tracksPlayed;
+    voiceClosed += instance.voice.closed;
+    voiceRejoined += instance.voice.rejoined;
+    playerContention += instance.playerContention;
     // Uptime maksimum, bukan jumlah: proses tertua yang menentukan berapa
     // lama bot hidup tanpa satu pun restart.
     uptimeSeconds = Math.max(uptimeSeconds, instance.uptimeSeconds);
@@ -137,6 +147,8 @@ export function mergeInstances(instances: readonly InstanceMetrics[]): FleetMetr
     uptimeSeconds,
     guildCount,
     tracksPlayed,
+    voice: { closed: voiceClosed, rejoined: voiceRejoined },
+    playerContention,
     interactions,
     commandErrorRate: interactions.command.errorRate,
     lavalink: { reachable, unreachable, worstLatencyMs, sampledAt },
@@ -168,8 +180,19 @@ export function parseInstance(value: unknown): InstanceMetrics | null {
     uptimeSeconds: readNumber(value.uptimeSeconds) ?? 0,
     guildCount: readNumber(value.guildCount) ?? 0,
     tracksPlayed: readNumber(value.tracksPlayed) ?? 0,
+    voice: readVoice(value.voice),
+    playerContention: readNumber(value.playerContention) ?? 0,
     interactions: readInteractions(value.interactions),
     lavalink: readLavalink(value.lavalink),
+  };
+}
+
+/** Laporan lama tanpa blok `voice` dibaca sebagai nol, bukan ditolak. */
+function readVoice(value: unknown): { closed: number; rejoined: number } {
+  const source = isRecord(value) ? value : {};
+  return {
+    closed: Math.max(0, readNumber(source.closed) ?? 0),
+    rejoined: Math.max(0, readNumber(source.rejoined) ?? 0),
   };
 }
 
@@ -235,6 +258,8 @@ export function toInstanceMetrics(
     uptimeSeconds: snapshot.uptimeSeconds,
     guildCount: context.guildCount,
     tracksPlayed: snapshot.tracksPlayed,
+    voice: snapshot.voice,
+    playerContention: snapshot.playerContention,
     interactions: {
       command: rawCounters(snapshot.interactions.command),
       component: rawCounters(snapshot.interactions.component),

@@ -8,6 +8,7 @@ import {
   type TrackEndEvent,
 } from 'shoukaku';
 import { getLogger } from '../logger/index.js';
+import { getMetricsRegistry } from '../metrics/index.js';
 import { processInstanceId } from '../../services/instanceId.js';
 import type { GuildConfig } from '../config/index.js';
 import { DEFAULT_IDLE_TIMEOUT_SEC } from '../config/types.js';
@@ -126,6 +127,22 @@ export interface VoiceStatusEvent {
 const DEFAULT_MAX_LOOP_HISTORY = 100;
 
 /**
+ * Kode penutupan voice yang layak dicoba sambung ulang.
+ *
+ * `4006` = sesi voice tidak valid (sesi lama hilang), `4009` = sesi timeout.
+ * Keduanya sementara. `4014` sengaja tidak ada di sini: itu privileged intent
+ * yang tidak diminta, dan rejoin hanya akan gagal dengan kode yang sama.
+ */
+const RECOVERABLE_VOICE_CLOSE_CODES = new Set([4006, 4009]);
+
+/** Jeda percobaan pertama setelah voice ditutup Discord. */
+const RECONNECT_BASE_DELAY_MS = 2_000;
+/** Batas jeda backoff; mode 24/7 tidak boleh menyerah, tapi juga tidak boleh berdetak tiap detik. */
+const RECONNECT_MAX_DELAY_MS = 60_000;
+/** Seberapa sering daftar percobaan diperiksa. */
+const RECONNECT_SWEEP_MS = 1_000;
+
+/**
  * Node cadangan kalau `nodes` kosong.
  *
  * Praktisnya tidak akan pernah dipakai — `initMusic` selalu mengisi daftar
@@ -212,6 +229,17 @@ export class MusicService {
   private readonly ownedGuilds = new Set<string>();
   /** Timer perpanjangan lease; `undefined` sampai ada guild yang diklaim. */
   private ownershipTimer: ReturnType<typeof setInterval> | undefined;
+  /**
+   * Guild yang voice-nya ditutup Discord dan perlu disambung ulang.
+   *
+   * `handleVoiceClosed` menghapus player dan connection, tetapi mode 24/7
+   * tidak boleh langsung menjaring ulang: Discord menutup sesi dengan
+   * `4006`/`4009` justru saat sedang bermasalah, dan join beruntun hanya
+   * menghasilkan siklus yang sama. Nilai `nextAttemptAt` adalah epoch ms.
+   */
+  private readonly reconnectAttempts = new Map<string, { channelId: string; attempts: number; nextAttemptAt: number }>();
+  /** Timer penyambungan ulang; `undefined` sampai ada guild yang perlu dicoba. */
+  private reconnectTimer: ReturnType<typeof setInterval> | undefined;
   /**
    * Guild yang belum perlu diperiksa timer snapshot:
    * `'idle'` = belum pernah memegang player, ditulis sekali saat heartbeat;
@@ -322,6 +350,27 @@ export class MusicService {
   /** Channel voice tempat bot berada di server ini. */
   botVoiceChannelId(guildId: string): string | null {
     return this.manager.connections.get(guildId)?.channelId ?? null;
+  }
+
+  /**
+   * true kalau bot benar-benar memegang sesi voice hidup di channel itu.
+   *
+   * `botVoiceChannelId()` hanya membaca `channelId` cache. Setelah Discord
+   * menutup sesi (`4006`), entry bisa tertinggal dengan `channelId` lama
+   * sebelum dibersihkan, dan keputusan berbasis channel saja akan melaporkan
+   * "sudah tersambung" untuk koneksi yang sudah mati. State koneksi Shoukaku
+   * adalah satu-satunya penanda yang diperbarui saat socket benar-benar
+   * tersambung — `CONNECTED`.
+   */
+  hasLiveSession(guildId: string, channelId?: string): boolean {
+    const connection = this.manager.connections.get(guildId);
+    if (!connection) return false;
+    // `State.CONNECTED` dari Shoukaku. Konstanta dibaca dari enum runtime
+    // supaya tidak bergantung pada nama angka yang tidak didokumentasikan.
+    if (connection.state !== Constants.State.CONNECTED) return false;
+    if (channelId !== undefined && connection.channelId !== channelId) return false;
+
+    return true;
   }
 
   isPlaying(guildId: string): boolean {
@@ -749,6 +798,10 @@ export class MusicService {
   async joinStayChannel(guildId: string, channelId: string, shardId: number): Promise<void> {
     const player = await this.ensurePlayer(guildId, channelId, shardId);
 
+    // Berhasil join berarti percobaan sebelumnya tidak perlu diteruskan.
+    this.reconnectAttempts.delete(guildId);
+    if (this.reconnectAttempts.size === 0) this.stopReconnectTimer();
+
     let volume = 100;
     try {
       volume = clampVolume((await this.options.getConfig(guildId)).defaultVolume);
@@ -815,6 +868,8 @@ export class MusicService {
     this.idleTimers.clear();
     if (this.playerStateTimer) clearInterval(this.playerStateTimer);
     this.playerStateTimer = undefined;
+    this.stopReconnectTimer();
+    this.reconnectAttempts.clear();
 
     // Lease dan snapshot harus dilepas sebelum store ditutup: tanpa ini guild
     // yang ditinggal tetap terkunci sampai TTL lima menit, dan dashboard
@@ -955,8 +1010,16 @@ export class MusicService {
     });
 
     player.on('closed', (event) => {
-      logger.warn({ guildId, code: event.code, reason: event.reason }, 'Koneksi voice ditutup Discord');
-      void this.handleVoiceClosed(guildId);
+      logger.warn(
+        { guildId, code: event.code, reason: event.reason, at: new Date().toISOString() },
+        'Koneksi voice ditutup Discord',
+      );
+      // Catch wajib: handleVoiceClosed sekarang juga melepas player/connection,
+      // dan kegagalan di sana tidak boleh berhenti sebagai unhandled rejection.
+      void this.handleVoiceClosed(guildId, event.code).catch((error: unknown) =>
+        logger.error({ err: error, guildId }, 'Gagal membersihkan player setelah voice ditutup'),
+      );
+      getMetricsRegistry().recordVoiceClosed();
     });
   }
 
@@ -1135,23 +1198,124 @@ export class MusicService {
   /**
    * Lepas guild ini dari state proses karena koneksinya ditutup Discord.
    *
-   * 'closed' hanya dicatat sebagai peringatan sebelumnya. Akibatnya `currents`
-   * tetap terisi, `isPlaying()` terus true, `/play` berikutnya hanya
-   * menambahkan antrean tanpa memulai lagu, dan mode 24/7 menolak pindah.
-   * Player yang ditutup tidak bisa dilanjutkan, jadi state lokalnya dibuang.
+   * Voice yang ditutup Discord tidak bisa dilanjutkan; hanya player dan
+   * connection-nya yang harus benar-benar dilepas. Sebelum perbaikan ini,
+   * `connections` tetap berisi entry dengan `channelId` lama, sehingga
+   * `botVoiceChannelId()` terus melaporkan channel yang sudah mati, `planStay`
+   * mengembalikan `stay`, dan `/247 join` melaporkan "sudah di sana" sambil
+   * tidak ada audio. `/play` berikutnya juga menempel ke player mati itu.
+   *
+   * Pemulihan otomatis hanya dicoba untuk kode yang memang sementara
+   * (`4006` sesi tidak valid, `4009` sesi timeout). `4014` berarti intent
+   * privileged tidak diminta: menyambung ulang akan gagal dengan cara yang
+   * sama, dan itu masalah konfigurasi, bukan gangguan jaringan.
    */
-  private async handleVoiceClosed(guildId: string): Promise<void> {
+  private async handleVoiceClosed(guildId: string, code?: number): Promise<void> {
     await this.withGuildLock(guildId, async () => {
-      getLogger().warn({ guildId }, 'Koneksi voice ditutup — state pemutar lokal dibersihkan');
+      getLogger().warn(
+        { guildId, code: code ?? null, at: new Date().toISOString() },
+        'Koneksi voice ditutup — state pemutar lokal dibersihkan',
+      );
       this.publishVoiceStatus(guildId, null);
+
+      // Channel diingat sebelum connection dilepas: setelah `leaveVoiceChannel`
+      // `channelId` sudah null, dan tanpa ini tidak ada tujuan untuk rejoin.
+      const previousChannelId = this.botVoiceChannelId(guildId);
 
       this.currents.delete(guildId);
       this.idleTimers.get(guildId)?.cancel();
+      this.idleTimers.delete(guildId);
       this.attachedPlayers.delete(guildId);
       this.filterModes.delete(guildId);
+      this.playedCycles.delete(guildId);
       this.snapshotWatch.set(guildId, 'gone');
       void this.writeSnapshot(guildId).catch(() => undefined);
+
+      // Shoukaku tidak membuang entry `connections`/`players` saat socket
+      // ditutup; kalau tidak dilepas di sini, guard join berikutnya menolak dan
+      // `botVoiceChannelId()` tetap melaporkan channel yang sudah mati.
+      if (this.manager.players.has(guildId) || this.manager.connections.has(guildId)) {
+        await this.manager.leaveVoiceChannel(guildId).catch((error: unknown) => {
+          getLogger().warn({ err: error, guildId }, 'Gagal melepas koneksi voice yang ditutup Discord');
+        });
+      }
+
+      if (previousChannelId && code !== undefined && RECOVERABLE_VOICE_CLOSE_CODES.has(code)) {
+        this.scheduleReconnect(guildId, previousChannelId);
+      }
     });
+  }
+
+  /**
+   * Jadwalkan satu percobaan rejoin setelah voice ditutup.
+   *
+   * Backoff-nya sengaja sederhana: percobaan pertama cepat (2 detik) supaya
+   * gangguan sekejap tidak terlihat member, lalu berlipat dua sampai 60 detik.
+   * Tidak ada batas percobaan: mode 24/7 memang berjanji tetap di sana, dan
+   * `planStay` tetap bisa menolak kalau admin sudah mematikan mode atau
+   * memindahkan channel selama bot terputus.
+   */
+  private scheduleReconnect(guildId: string, channelId: string, attempt = 1): void {
+    // Jeda dihitung dari nomor percobaan, bukan dari isi `reconnectAttempts`:
+    // pemanggil menghapus entry sebelum mencoba, jadi membaca peta di sini
+    // selalu kosong dan backoff tidak pernah memanjang.
+    const attempts = Math.max(1, attempt);
+    const delayMs = Math.min(RECONNECT_BASE_DELAY_MS * 2 ** (attempts - 1), RECONNECT_MAX_DELAY_MS);
+
+    this.reconnectAttempts.set(guildId, {
+      channelId,
+      attempts,
+      nextAttemptAt: Date.now() + delayMs,
+    });
+
+    if (this.reconnectTimer) return;
+
+    this.reconnectTimer = setInterval(() => {
+      void this.runReconnectSweep().catch((error: unknown) =>
+        getLogger().error({ err: error }, 'Sapuan penyambungan ulang voice gagal'),
+      );
+    }, RECONNECT_SWEEP_MS);
+    this.reconnectTimer.unref?.();
+  }
+
+  /** Periksa guild yang jatuh tempo; dipanggil timer, tidak pernah melempar keluar. */
+  private async runReconnectSweep(): Promise<void> {
+    if (this.reconnectAttempts.size === 0) {
+      this.stopReconnectTimer();
+      return;
+    }
+
+    const now = Date.now();
+
+    for (const [guildId, pending] of [...this.reconnectAttempts]) {
+      if (pending.nextAttemptAt > now) continue;
+
+      this.reconnectAttempts.delete(guildId);
+
+      if (!this.isConnected) {
+        // Lavalink belum siap: coba lagi nanti tanpa menambah hitungan.
+        this.reconnectAttempts.set(guildId, { ...pending, nextAttemptAt: now + RECONNECT_BASE_DELAY_MS });
+        continue;
+      }
+
+      try {
+        await this.joinStayChannel(guildId, pending.channelId, 0);
+        getMetricsRegistry().recordVoiceRejoin();
+        getLogger().info({ guildId, channelId: pending.channelId, attempts: pending.attempts }, 'Voice disambung ulang setelah ditutup Discord');
+      } catch (error) {
+        getLogger().warn(
+          { err: error, guildId, channelId: pending.channelId, attempts: pending.attempts },
+          'Penyambungan ulang voice gagal — dicoba lagi dengan jeda lebih panjang',
+        );
+        this.scheduleReconnect(guildId, pending.channelId, pending.attempts + 1);
+      }
+    }
+  }
+
+  private stopReconnectTimer(): void {
+    if (!this.reconnectTimer) return;
+    clearInterval(this.reconnectTimer);
+    this.reconnectTimer = undefined;
   }
 
   /** Simpan riwayat siklus, dipotong agar tidak menahan lagu tanpa batas. */
@@ -1377,7 +1541,26 @@ export class MusicService {
 
     const claim = await ownership.claim(guildId);
     if (claim === 'foreign') {
-      throw new PlayerOwnedElsewhereError(guildId, await ownership.ownerOf(guildId));
+      const ownerId = await ownership.ownerOf(guildId);
+      // Lease milik proses lain adalah sinyal nyata, kecuali store-nya sendiri
+      // yang sedang tidak bias menjawab. `ownerId === null` setelah `foreign`
+      // hanya bisa berarti key hilang di sela pemeriksaan; percobaan ulang
+      // singkat memisahkan dua keadaan itu tanpa mencuri lease pemilik baru.
+      if (ownerId === null) {
+        const retry = await ownership.claim(guildId);
+        if (retry !== 'foreign') {
+          this.ownedGuilds.add(guildId);
+          this.startOwnershipHeartbeat();
+          return;
+        }
+      }
+
+      getLogger().warn(
+        { guildId, ownerId, at: new Date().toISOString() },
+        'Player guild dipegang proses lain',
+      );
+      getMetricsRegistry().recordPlayerContention();
+      throw new PlayerOwnedElsewhereError(guildId, ownerId);
     }
 
     this.ownedGuilds.add(guildId);
@@ -1398,7 +1581,17 @@ export class MusicService {
     if (!ownership?.available || this.ownedGuilds.size === 0) return;
 
     for (const guildId of [...this.ownedGuilds]) {
-      const claim = await ownership.claim(guildId);
+      let claim;
+      try {
+        claim = await ownership.claim(guildId);
+      } catch (error) {
+        // Store mati sesaat bukan alasan melepas player: lease masih bisa
+        // diperpanjang pada heartbeat berikutnya, dan membuang player di sini
+        // membuat member kehilangan musik tanpa sebab yang terlihat.
+        getLogger().warn({ err: error, guildId }, 'Perpanjangan lease player gagal — dicoba lagi');
+        continue;
+      }
+
       if (claim !== 'foreign') continue;
 
       this.ownedGuilds.delete(guildId);

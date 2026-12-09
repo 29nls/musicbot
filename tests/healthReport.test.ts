@@ -27,6 +27,8 @@ function fleetReport(
     uptimeSeconds: 60,
     guildCount: 5,
     tracksPlayed: 1,
+    voice: { closed: 0, rejoined: 0 },
+    playerContention: 0,
     interactions: {
       command,
       component: { total: 0, errors: 0 },

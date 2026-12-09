@@ -186,6 +186,13 @@ export class MiniRedis {
         if (key === undefined) return WRONG_ARGS;
         return `:${this.entries.delete(key) ? 1 : 0}\r\n`;
       }
+      case 'EVAL': {
+        // Server uji ini tidak menjalankan Lua. Pemanggil yang mengandalkan
+        // skrip (compareAndSet/deleteIf) memakai jalur fallback baca-lalu-tulis
+        // yang setara untuk satu proses, dan repo mendapat `nil` untuk EVAL.
+        // Itu sengaja: tes integrasi di sini membuktikan protokol, bukan Lua.
+        return '$-1\r\n';
+      }
       case 'GETDEL': {
         // Atomik di Redis sungguhan, dan itulah yang dipakai `take()`: dua
         // klik yang sama-sama diproses hanya boleh mendapat satu nilai.

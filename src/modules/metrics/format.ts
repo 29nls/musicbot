@@ -39,6 +39,27 @@ export function renderMetrics(snapshot: MetricsSnapshot, context: MetricsContext
     snapshot.tracksPlayed,
   );
 
+  counter(
+    lines,
+    'harmony_voice_closed_total',
+    'Voice WebSocket yang ditutup Discord sejak proses start (semua kode)',
+    snapshot.voice.closed,
+  );
+
+  counter(
+    lines,
+    'harmony_voice_rejoined_total',
+    'Penyambungan ulang voice yang berhasil sejak proses start',
+    snapshot.voice.rejoined,
+  );
+
+  counter(
+    lines,
+    'harmony_player_contention_total',
+    'Klaim lease player yang kalah ke proses lain sejak proses start',
+    snapshot.playerContention,
+  );
+
   for (const kind of KINDS) {
     const counters = snapshot.interactions[kind];
 
@@ -133,6 +154,27 @@ export function renderFleetMetrics(fleet: FleetMetrics): string {
     'harmony_fleet_tracks_played_total',
     'Lagu yang selesai diputar di seluruh shard',
     fleet.tracksPlayed,
+  );
+
+  counter(
+    lines,
+    'harmony_fleet_voice_closed_total',
+    'Voice WebSocket yang ditutup Discord di seluruh shard',
+    fleet.voice.closed,
+  );
+
+  counter(
+    lines,
+    'harmony_fleet_voice_rejoined_total',
+    'Penyambungan ulang voice yang berhasil di seluruh shard',
+    fleet.voice.rejoined,
+  );
+
+  counter(
+    lines,
+    'harmony_fleet_player_contention_total',
+    'Klaim lease player yang kalah ke proses lain di seluruh shard',
+    fleet.playerContention,
   );
 
   for (const kind of KINDS) {

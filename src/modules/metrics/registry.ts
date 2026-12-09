@@ -28,6 +28,9 @@ export class MetricsRegistry {
   };
 
   private tracksPlayed = 0;
+  private voiceClosedTotal = 0;
+  private voiceRejoinTotal = 0;
+  private playerContentionTotal = 0;
   private lavalinkConnected = false;
   private lavalinkLatencyMs: number | null = null;
   private lavalinkSampledAt: number | null = null;
@@ -50,6 +53,21 @@ export class MetricsRegistry {
   /** Catat satu lagu yang selesai diputar. */
   recordTrackPlayed(): void {
     this.tracksPlayed += 1;
+  }
+
+  /** Catat satu voice WebSocket yang ditutup Discord (semua kode). */
+  recordVoiceClosed(): void {
+    this.voiceClosedTotal += 1;
+  }
+
+  /** Catat satu penyambungan ulang voice yang berhasil. */
+  recordVoiceRejoin(): void {
+    this.voiceRejoinTotal += 1;
+  }
+
+  /** Catat satu kali player guild ditemukan dipegang proses lain. */
+  recordPlayerContention(): void {
+    this.playerContentionTotal += 1;
   }
 
   /**
@@ -85,6 +103,11 @@ export class MetricsRegistry {
     return {
       uptimeSeconds: Math.max(0, Math.floor((this.now() - this.startedAt) / 1_000)),
       tracksPlayed: this.tracksPlayed,
+      voice: {
+        closed: this.voiceClosedTotal,
+        rejoined: this.voiceRejoinTotal,
+      },
+      playerContention: this.playerContentionTotal,
       interactions,
       commandErrorRate: interactions.command.errorRate,
       lavalink: {

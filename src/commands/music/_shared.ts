@@ -187,16 +187,44 @@ export async function checkVoicePermissions(
 }
 
 /**
+ * Balasan interaksi yang sudah mati: tidak ada yang bisa dikirim lagi.
+ *
+ * `10062 Unknown interaction` berarti token interaksi sudah dibuang Discord
+ * (lebih dari ~3 detik tanpa ack, atau dua kali dibalas). Mencoba `reply`,
+ * `editReply`, `followUp`, atau `deleteReply` lagi hanya menambah error kedua
+ * dan menyembunyikan penyebab asli. Deteksinya sengaja lewat kode, bukan cuma
+ * opsi REST: jalur kegagalan bisa datang dari `fetch` yang belum menerima balasan.
+ */
+export function isInteractionGone(error: unknown): boolean {
+  const code = (error as { code?: number; status?: number } | null)?.code;
+  if (code === 10062) return true;
+
+  const status = (error as { code?: number; status?: number } | null)?.status;
+  if (status === 10008) return true;
+
+  const message = error instanceof Error ? error.message : '';
+  return message.includes('Unknown interaction') || message.includes('Unknown Message');
+}
+
+/**
  * Ganti balasan "sedang diproses" dengan pesan privat.
- * Dipakai supaya kesalahan tidak mengotori channel, tanpa mengorbankan hasil
- * yang memang ingin dilihat semua orang (mis. "lagu ditambahkan").
+ *
+ * Tidak pernah melempar: pemanggilnya adalah blok `catch` perintah musik, dan
+ * kegagalan mengirim pesan error tidak boleh menjadi error kedua yang naik ke
+ * `interactionCreate` lalu memicu balasan ketiga.
  */
 export async function replyEphemeralError(
   interaction: ChatInputCommandInteraction,
   embed: EmbedBuilder,
 ): Promise<void> {
-  await interaction.deleteReply().catch(() => undefined);
-  await interaction.followUp({ embeds: [embed], flags: MessageFlags.Ephemeral });
+  try {
+    await interaction.deleteReply().catch(() => undefined);
+    await interaction.followUp({ embeds: [embed], flags: MessageFlags.Ephemeral });
+  } catch (error) {
+    if (!isInteractionGone(error)) {
+      getLogger().warn({ err: error, command: interaction.commandName }, 'Gagal mengirim pesan error musik');
+    }
+  }
 }
 
 /** Catat error tak terduga lalu tampilkan pesan privat yang ramah. */
@@ -206,9 +234,20 @@ export async function handleMusicFailure(
   command: string,
 ): Promise<void> {
   getLogger().error(
-    { err: error, command, user: interaction.user.id, guild: interaction.guildId },
+    {
+      err: error,
+      command,
+      user: interaction.user.id,
+      guild: interaction.guildId,
+      // Interaksi yang sudah mati bukan kegagalan yang bisa diperbaiki di sini:
+      // catat supaya pola timeout ack vs DNS terlihat dari log.
+      interactionGone: isInteractionGone(error),
+      at: new Date().toISOString(),
+    },
     'Perintah musik gagal',
   );
+
+  if (isInteractionGone(error)) return;
 
   const t = await translatorFor(interaction.guildId ?? 'unknown');
 

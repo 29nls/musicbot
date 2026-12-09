@@ -42,6 +42,36 @@ export interface DiscordRequestOptions {
 }
 
 /**
+ * Satu percobaan ulang untuk kegagalan DNS sementara.
+ *
+ * Dashboard adalah proses Next.js terpisah dan tidak bisa mengimpor `src/utils/net.ts`
+ * tanpa menarik seluruh pohon bot; aturannya sendiri hanya beberapa baris, jadi
+ * disalin apa adanya di sini. Batasnya sama: satu percobaan, bukan tak terbatas.
+ */
+async function fetchWithDnsRetry(input: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(input, init);
+  } catch (error) {
+    const code = (() => {
+      let current: unknown = error;
+      for (let depth = 0; depth < 4 && current; depth += 1) {
+        const candidate = current as { code?: unknown; cause?: unknown };
+        if (typeof candidate.code === 'string') return candidate.code;
+        current = candidate.cause;
+      }
+      return null;
+    })();
+
+    const transient =
+      code !== null && ['EAI_AGAIN', 'ENOTFOUND', 'ETIMEOUT', 'EAI_FAIL', 'ECONNRESET'].includes(code);
+    if (!transient) throw error;
+
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    return fetch(input, init);
+  }
+}
+
+/**
  * Satu permintaan ke Discord.
  *
  * 401/403/404 dikembalikan sebagai `null`, bukan exception: bagi pemanggil,
@@ -58,7 +88,10 @@ export async function discordRequest<T>(
   const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? 8_000);
 
   try {
-    const response = await fetch(`${API}${path}`, {
+    // Retry satu kali hanya untuk kegagalan DNS/jaringan yang sementara.
+    // `AbortError` dari batas waktu di atas tidak ikut dicoba ulang: mengulang
+    // request yang sudah lewat 8 detik hanya menggandakan waktu tunggu halaman.
+    const response = await fetchWithDnsRetry(`${API}${path}`, {
       method: options.method ?? 'GET',
       headers: {
         Authorization: `${options.scheme} ${options.token}`,
@@ -145,7 +178,7 @@ export async function exchangeCode(options: {
     code_verifier: options.codeVerifier,
   });
 
-  const response = await fetch(`${API}/oauth2/token`, {
+  const response = await fetchWithDnsRetry(`${API}/oauth2/token`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body,

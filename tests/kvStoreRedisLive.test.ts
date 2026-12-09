@@ -116,6 +116,24 @@ describe('store kunci-nilai dengan Redis hidup (ioredis sungguhan)', () => {
     await store.close();
   });
 
+  it('deleteIf memakai jalur fallback saat server tidak mendukung EVAL', async () => {
+    // Server uji menjawab EVAL dengan nil, jadi store turun ke baca-lalu-tulis.
+    // Di Redis sungguhan jalur ini satu skrip Lua; kontraknya sama: hapus hanya
+    // kalau nilainya masih milik pemanggil.
+    const { store } = await freshStore();
+
+    await store.set('test:lease', 'pemilik-a', { ttlMs: 30_000 });
+
+    const deleteIf = store.deleteIf!.bind(store);
+    expect(await deleteIf('test:lease', { expectedValue: 'pemilik-b' })).toBe(false);
+    expect(await store.get('test:lease')).toBe('pemilik-a');
+
+    expect(await deleteIf('test:lease', { expectedValue: 'pemilik-a' })).toBe(true);
+    expect(await store.get('test:lease')).toBeNull();
+
+    await store.close();
+  });
+
   it('port yang dipakai benar-benar port server uji', () => {
     // Penjaga kalau pengaiman REDIS_URL di test lain menggeser port: tes ini
     // hanya berarti kalau memang talking ke server di dalam proses.

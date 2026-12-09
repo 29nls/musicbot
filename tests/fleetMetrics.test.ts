@@ -37,6 +37,8 @@ function instance(overrides: Partial<InstanceMetrics> = {}): InstanceMetrics {
     uptimeSeconds: 60,
     guildCount: 10,
     tracksPlayed: 5,
+    voice: { closed: 0, rejoined: 0 },
+    playerContention: 0,
     interactions: {
       command: { total: 10, errors: 1 },
       component: { total: 4, errors: 0 },
@@ -51,6 +53,8 @@ function snapshot(overrides: Partial<MetricsSnapshot> = {}): MetricsSnapshot {
   return {
     uptimeSeconds: 120,
     tracksPlayed: 7,
+    voice: { closed: 0, rejoined: 0 },
+    playerContention: 0,
     interactions: {
       command: { total: 20, errors: 2, errorRate: 0.1 },
       component: { total: 3, errors: 1, errorRate: 1 / 3 },

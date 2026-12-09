@@ -1,7 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-import { exchangeCode, getCurrentUser } from '@/lib/discord.js';
+import { exchangeCode, getCurrentUser, type OAuthUser } from '@/lib/discord.js';
 import { getEnv } from '@/lib/env.js';
 import { writeSession } from '@/lib/sessionRoute.js';
 
@@ -83,7 +83,14 @@ export async function GET(request: Request): Promise<NextResponse> {
     return fail('token_failed');
   }
 
-  const user = await getCurrentUser(accessToken);
+  let user: OAuthUser | null;
+  try {
+    // Di dalam `try` yang sama: kegagalan transport setelah authorization code
+    // sudah ditukar harus menjadi `fail('token_failed')`, bukan 500 mentah.
+    user = await getCurrentUser(accessToken);
+  } catch {
+    return fail('token_failed');
+  }
   if (!user) return fail('token_failed');
 
   await writeSession({ userId: user.id, accessToken });

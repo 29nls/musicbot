@@ -132,6 +132,70 @@ describe('kepemilikan player per guild', () => {
     await expect(ownership.release(GUILD)).resolves.toBeUndefined();
   });
 
+  it('claim saat key kedaluwarsa di tengah pemeriksaan tidak melaporkan foreign', async () => {
+    // Race nyata: CAS pertama kalah, lalu GET mengembalikan null karena lease
+    // proses lain baru saja kedaluwarsa. Dulu hasilnya `foreign` dengan
+    // `ownerOf() === null` — tidak ada pemilik, tapi guild tidak bisa dipulihkan.
+    let casCalls = 0;
+    const racing: KeyValueStore = {
+      get: async () => null,
+      set: async () => undefined,
+      delete: async () => undefined,
+      take: async () => null,
+      increment: async () => 1,
+      compareAndSet: async () => {
+        casCalls += 1;
+        // Percobaan pertama kalah (lease lama masih terlihat), kedua menang.
+        return casCalls > 1;
+      },
+      close: async () => undefined,
+    };
+
+    const ownership = new PlayerOwnership(racing, 'proses-a');
+    expect(await ownership.claim(GUILD)).toBe('acquired');
+    expect(casCalls).toBe(2);
+  });
+
+  it('claim tetap foreign kalau proses lain benar-benar memegang lease', async () => {
+    const first = new PlayerOwnership(shared, 'proses-a');
+    const second = new PlayerOwnership(shared, 'proses-b');
+
+    await first.claim(GUILD);
+    expect(await second.claim(GUILD)).toBe('foreign');
+    expect(await second.ownerOf(GUILD)).toBe('proses-a');
+  });
+
+  it('release tidak menghapus lease yang sudah diambil proses lain', async () => {
+    // Membuktikan deleteIf atomik: tanpa itu, proses lama yang membaca lease
+    // lamanya lalu menghapus akan mencabut lease pemilik baru.
+    const stale = new PlayerOwnership(shared, 'proses-lama');
+    const fresh = new PlayerOwnership(shared, 'proses-baru');
+
+    await stale.claim(GUILD);
+    await shared.delete(playerOwnerKey(GUILD)); // lease lama kedaluwarsa
+    expect(await fresh.claim(GUILD)).toBe('acquired');
+
+    await stale.release(GUILD);
+    expect(await fresh.ownerOf(GUILD)).toBe('proses-baru');
+  });
+
+  it('deleteIf hanya menghapus kalau nilainya masih sama', async () => {
+    const store = new MemoryKeyValueStore();
+    await store.set('lease', 'pemilik-a', { ttlMs: 30_000 });
+
+    // Nilai lain milik proses baru: lease tidak boleh dicabut.
+    expect(await store.deleteIf('lease', { expectedValue: 'pemilik-b' })).toBe(false);
+    expect(await store.get('lease')).toBe('pemilik-a');
+
+    expect(await store.deleteIf('lease', { expectedValue: 'pemilik-a' })).toBe(true);
+    expect(await store.get('lease')).toBeNull();
+  });
+
+  it('deleteIf pada key yang tidak ada mengembalikan false', async () => {
+    const store = new MemoryKeyValueStore();
+    expect(await store.deleteIf('tidak-ada', { expectedValue: 'x' })).toBe(false);
+  });
+
   it('key lease punya awalan sendiri supaya tidak bentrok dengan state lain', () => {
     expect(playerOwnerKey(GUILD)).toBe(`harmony:player-owner:${GUILD}`);
     expect(playerOwnerKey(GUILD)).not.toContain('harmony:musicstate');

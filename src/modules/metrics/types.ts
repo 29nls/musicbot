@@ -46,6 +46,19 @@ export interface MetricsSnapshot {
   uptimeSeconds: number;
   /** Lagu yang selesai diputar, termasuk yang di-skip karena pindah lagu. */
   tracksPlayed: number;
+  /**
+   * Voice WebSocket yang ditutup Discord, dan berapa yang berhasil disambung ulang.
+   *
+   * `closed` yang terus naik tanpa `rejoined` mengikuti adalah sinyal sesi voice
+   * tidak stabil (bukan sekadar gangguan sekali). Keduanya kumulatif sejak
+   * proses start, sama seperti penghitung lain di file ini.
+   */
+  voice: {
+    closed: number;
+    rejoined: number;
+  };
+  /** Guild yang ditemukan player-nya dipegang proses lain saat klaim lease. */
+  playerContention: number;
   /** Penghitung per permukaan interaksi. */
   interactions: Record<InteractionKind, InteractionCounters>;
   /** KPI §13 "error rate perintah": hanya perintah, bukan komponen/pesan. */

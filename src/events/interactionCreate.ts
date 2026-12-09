@@ -7,6 +7,7 @@ import { getStatsService } from '../modules/stats/index.js';
 import { getLogger } from './../modules/logger/index.js';
 import { checkCooldown } from '../utils/cooldown.js';
 import { errorEmbed, warningEmbed } from '../utils/embeds.js';
+import { isInteractionGone } from '../commands/music/_shared.js';
 
 export default {
   name: Events.InteractionCreate,
@@ -14,7 +15,11 @@ export default {
     // Komponen milik fitur (panel role, tombol tiket, modal tiket) ditangani
     // router global, bukan sebagai perintah slash.
     if (interaction.isButton() || interaction.isStringSelectMenu() || interaction.isModalSubmit()) {
-      await routeComponent(interaction);
+      // Router sudah menelan kegagalannya sendiri; ini hanya jaring terakhir
+      // supaya satu klik tidak menjadi unhandled rejection.
+      await routeComponent(interaction).catch((error: unknown) => {
+        getLogger().error({ err: error, customId: interaction.customId }, 'Router komponen melempar');
+      });
       return;
     }
 
@@ -82,10 +87,13 @@ export default {
           command: interaction.commandName,
           user: interaction.user.id,
           guild: interaction.guildId,
+          // Timestamp eksplisit: log pino tanpa transport tidak selalu memuat
+          // waktu, dan tanpa waktu urutan kegagalan DNS vs ack tidak terbaca.
+          at: new Date().toISOString(),
         },
         'Eksekusi perintah gagal',
       );
-      await replyWithFailure(interaction, t);
+      await replyWithFailure(interaction, t, isInteractionGone(error));
     }
   },
 };
@@ -110,9 +118,18 @@ function recordCommandUsage(interaction: ChatInputCommandInteraction): void {
 async function replyWithFailure(
   interaction: ChatInputCommandInteraction,
   t: Translator,
+  interactionGone: boolean,
 ): Promise<void> {
   try {
     const embed = errorEmbed(t('core.err.commandFailed'), t('embed.title.error'));
+
+    // `interactionGone` dicatat SEBELUM mencoba: percobaan pertamalah yang
+    // menerima 10062, dan setelah itu Discord menolak semua percobaan lain.
+    // Menunggu kegagalan `editReply` dulu hanya menghasilkan error kedua.
+    if (interactionGone) {
+      getLogger().debug({ command: interaction.commandName }, 'Interaksi sudah kedaluwarsa — balasan error dilewati');
+      return;
+    }
 
     if (interaction.deferred || interaction.replied) {
       await interaction.editReply({ embeds: [embed] });
@@ -120,6 +137,13 @@ async function replyWithFailure(
       await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
     }
   } catch (error) {
+    // `10062`/`10008`: token interaksi sudah mati, dan mencoba membalas lagi
+    // hanya menghasilkan error kedua yang menyembunyikan penyebab asli.
+    if (isInteractionGone(error)) {
+      getLogger().debug({ command: interaction.commandName }, 'Interaksi sudah kedaluwarsa — balasan error dilewati');
+      return;
+    }
+
     getLogger().error({ err: error, command: interaction.commandName }, 'Gagal mengirim pesan error ke user');
   }
 }

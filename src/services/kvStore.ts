@@ -41,10 +41,31 @@ export interface CompareAndSetOptions extends SetOptions {
   expectedValue: string | null;
 }
 
+/** Opsi untuk pelepasan bersyarat. */
+export interface DeleteIfOptions {
+  /**
+   * Nilai yang harus masih ada di store supaya key dihapus.
+   *
+   * Dipakai lease kepemilikan: proses lama yang lease-nya sudah kedaluwarsa dan
+   * diambil proses baru tidak boleh menghapus lease pemilik baru hanya karena
+   * ia membaca nilai lama lalu menghapusnya. `set` dengan nilai kosong bukan
+   * pengganti — itu menulis string kosong, bukan menghapus.
+   */
+  expectedValue: string;
+}
+
 export interface KeyValueStore {
   get(key: string): Promise<string | null>;
   set(key: string, value: string, options?: SetOptions): Promise<void>;
   delete(key: string): Promise<void>;
+  /**
+   * Hapus key hanya kalau nilainya masih persis `expectedValue`.
+   *
+   * Opsional seperti `compareAndSet`; pemanggil yang membutuhkan pelepasan
+   * atomik harus memeriksa keberadaannya dan melaporkan bila tidak ada
+   * (bukan menganggapnya berhasil).
+   */
+  deleteIf?(key: string, options: DeleteIfOptions): Promise<boolean>;
   /**
    * Ambil nilai sekaligus menghapusnya (sekali pakai).
    *
@@ -189,6 +210,15 @@ export class MemoryKeyValueStore implements KeyValueStore {
     return true;
   }
 
+  async deleteIf(key: string, options: DeleteIfOptions): Promise<boolean> {
+    const record = this.records.get(key);
+    const current = record && !isExpired(record) ? record.value : null;
+    if (current !== options.expectedValue) return false;
+
+    this.records.delete(key);
+    return true;
+  }
+
   async close(): Promise<void> {
     this.records.clear();
   }
@@ -280,6 +310,17 @@ const COMPARE_AND_SET_SCRIPT = [
 ].join('\n');
 
 /**
+ * Hapus key hanya kalau nilainya masih sama. Satu skrip Lua, jadi baca dan
+ * hapus tidak bisa disela proses lain.
+ */
+const DELETE_IF_SCRIPT = [
+  "if redis.call('GET', KEYS[1]) == ARGV[1] then",
+  "  return redis.call('DEL', KEYS[1])",
+  "end",
+  "return 0",
+].join('\n');
+
+/**
  * Store Redis.
  *
  * TTL selalu dikirim sebagai `PX` (milidetik) supaya tidak ada pembulatan
@@ -307,6 +348,37 @@ export class RedisKeyValueStore implements KeyValueStore {
 
   async delete(key: string): Promise<void> {
     await this.client.del(key);
+  }
+
+  /**
+   * Hapus bersyarat lewat satu skrip Lua.
+   *
+   * Tanpa `EVAL`, pemeriksaan nilai dan penghapusan tetap dua perintah
+   * berurutan dan hasilnya tidak atomik — nilai `false` tidak boleh dibaca
+   * pemanggil sebagai "bukan milik kita", jadi jalur itu tetap dilakukan
+   * dengan pemeriksaan owner di pemanggil.
+   */
+  async deleteIf(key: string, options: DeleteIfOptions): Promise<boolean> {
+    if (!this.client.eval) {
+      const current = await this.client.get(key);
+      if (current !== options.expectedValue) return false;
+      await this.delete(key);
+      return true;
+    }
+
+    const result = await this.client.eval(DELETE_IF_SCRIPT, 1, key, options.expectedValue);
+
+    // EVAL yang tidak dijawab server (nil) bukan bukti "tidak dihapus": pakai
+    // fallback baca-lalu-tulis supaya hasilnya tetap sesuai kontrak. `Number(null)`
+    // bernilai 0, jadi tanpa cabang ini penghapusan yang berhasil dilaporkan false.
+    if (result === null || result === undefined) {
+      const current = await this.client.get(key);
+      if (current !== options.expectedValue) return false;
+      await this.delete(key);
+      return true;
+    }
+
+    return Number(result) === 1;
   }
 
   async take(key: string): Promise<string | null> {

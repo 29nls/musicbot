@@ -157,10 +157,16 @@ async function join(
 
   // Plan butuh menunggu (lagu sedang berjalan) atau mode sudah terpenuhi.
   // Dua-duanya harus dijelaskan, bukan dilaporkan "berhasil" tanpa keterangan.
-  const alreadyThere = music.botVoiceChannelId(guildId) === channelId;
+  //
+  // `botVoiceChannelId() === channelId` saja tidak cukup: entry `connections`
+  // masih bisa menyimpan `channelId` lama setelah sesi voice-nya ditutup
+  // Discord, dan status "sudah di sana" lalu dilaporkan untuk koneksi yang
+  // sudah mati. `hasLiveSession` memeriksa state koneksi Shoukaku yang
+  // sebenarnya.
+  const connected = music.hasLiveSession(guildId, channelId);
   await interaction.editReply({
     embeds: [
-      alreadyThere
+      connected
         ? successEmbed(
             t('music.stay.alreadyThere', { channel: channelId }),
             `🎧 ${t('music.stay.activeTitle')}`,

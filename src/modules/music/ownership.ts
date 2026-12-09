@@ -1,3 +1,4 @@
+import { getLogger } from '../logger/index.js';
 import type { KeyValueStore } from '../../services/kvStore.js';
 
 /**
@@ -122,33 +123,38 @@ export class PlayerOwnership {
     if (!compareAndSet) return 'renewed';
 
     const key = playerOwnerKey(guildId);
+    // `compareAndSet` bisa didefinisikan sebagai method prototipe dan menganggap
+    // `this` adalah store, jadi panggil lewat store — bukan variabel lepas.
+    const cas = (value: string, expectedValue: string | null): Promise<boolean> =>
+      compareAndSet.call(store, key, value, { expectedValue, ttlMs: PLAYER_OWNER_TTL_MS });
 
-    // `expectedValue: null` berarti key harus belum ada (atau sudah kedaluwarsa),
-    // jadi dua proses yang mulai bersamaan tidak bisa sama-sama berhasil.
-    const fresh = await compareAndSet.call(store, key, this.instanceIdValue, {
-      expectedValue: null,
-      ttlMs: PLAYER_OWNER_TTL_MS,
-    });
-    if (fresh) return 'acquired';
+    // Satu percobaan langsung; percobaan kedua terjadi hanya di jalur race di
+    // bawah. Mengulang sampai puas akan menyamarkan lease yang memang asing.
+    if (await cas(this.instanceIdValue, null)) return 'acquired';
 
+    // `fresh` gagal bisa berarti dua hal: proses lain memegang lease, atau key
+    // kedaluwarsa di antara dua perintah Redis. Kasus kedua dulu dilaporkan
+    // `foreign` padahal `ownerOf()` sudah `null` — member melihat "dipegang
+    // proses lain" sementara tidak ada pemilik sama sekali, dan `/247` tidak
+    // pernah bisa memulihkan guild yang ditinggal proses mati. Coba sekali lagi
+    // untuk key yang kosong; kalau proses lain masuk lebih dulu, CAS kedua juga
+    // kalah dan hasilnya tetap `foreign` yang jujur.
     const current = await store.get(key);
+    if (current === null) {
+      return (await cas(this.instanceIdValue, null)) ? 'acquired' : 'foreign';
+    }
     if (current !== this.instanceIdValue) return 'foreign';
 
     // Perpanjangan lewat pembanding nilai yang baru saja dibaca: kalau proses
     // lain mengambil alih di antara baca dan tulis, penulisan ini kalah dan
     // lease baru tidak tertimpa. Menulis tanpa syarat akan mencuri kembali
     // guild yang sudah pindah ke proses lain.
-    if (compareAndSet) {
-      const renewed = await compareAndSet.call(store, key, this.instanceIdValue, {
-        expectedValue: this.instanceIdValue,
-        ttlMs: PLAYER_OWNER_TTL_MS,
-      });
-      if (!renewed) return 'foreign';
-    } else {
-      await store.set(key, this.instanceIdValue, { ttlMs: PLAYER_OWNER_TTL_MS });
-    }
+    const renewed = await compareAndSet.call(store, key, this.instanceIdValue, {
+      expectedValue: this.instanceIdValue,
+      ttlMs: PLAYER_OWNER_TTL_MS,
+    });
 
-    return 'renewed';
+    return renewed ? 'renewed' : 'foreign';
   }
 
   /** ID proses ini; snapshot pemutar ditandai dengan ini. */
@@ -172,23 +178,27 @@ export class PlayerOwnership {
   /**
    * Lepas lease — hanya kalau memang lease proses ini.
    *
-   * `available` menjamin jalur ini hanya dipakai saat store bisa menegakkan
-   * satu pemilik; pemeriksaan owner dan penulisan masih dipisah satu langkah,
-   * dan itu batas yang diketahui (menutupnya butuh `DEL` bersyarat di Redis).
+   * Dulu: baca owner, lalu `delete()`. Proses lama yang lease-nya sudah
+   * kedaluwarsa dan diambil proses baru bisa membaca nilai lamanya lalu
+   * menghapus lease pemilik baru — proses baru kehilangan guild tanpa tahu.
+   * Sekarang `deleteIf` dibandingkan sebagai satu operasi atomik.
    */
   async release(guildId: string): Promise<void> {
-    if (!this.available) return;
     const store = this.store;
-    if ((await this.ownerOf(guildId)) !== this.instanceIdValue) return;
+    const key = playerOwnerKey(guildId);
 
-    const compareAndSet = store.compareAndSet;
-    if (compareAndSet) {
-      // `delete()` tetap dipakai setelah pemeriksaan owner di atas: membandingkan
-      // nilai kosong berarti menulis string kosong, bukan menghapus lease.
-      await store.delete(playerOwnerKey(guildId));
+    if (store.deleteIf) {
+      const removed = await store.deleteIf.call(store, key, { expectedValue: this.instanceIdValue });
+      if (!removed) {
+        getLogger().debug({ guildId }, 'Lease player sudah bukan milik proses ini — tidak dihapus');
+      }
       return;
     }
 
-    await store.delete(playerOwnerKey(guildId));
+    // Store tanpa `deleteIf` tidak bisa atomik; pemeriksaan owner di
+    // pemanggil tetap dipertahankan supaya tidak menghapus lease orang lain
+    // dalam kasus biasa.
+    if ((await store.get(key)) !== this.instanceIdValue) return;
+    await store.delete(key);
   }
 }
