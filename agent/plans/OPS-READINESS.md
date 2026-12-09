@@ -27,6 +27,9 @@ Scrape `/metrics` yang sudah ada, lalu pasang alert berikut:
 | Latensi tinggi | `harmony_lavalink_latency_ms > 500` selama 5 menit | playback tersendat |
 | Error rate perintah | `harmony_command_error_rate > 0.01` selama 15 menit | KPI PRD §13 |
 | Shard hilang | `harmony_fleet_instances < <jumlah shard yang diharapkan>` selama 5 menit | proses mati tanpa laporan |
+| Voice ditutup berulang | `increase(harmony_voice_closed_total[15m]) > 3` | sesi voice tidak stabil (`4006`/`4009`) |
+| Rejoin macet | `increase(harmony_voice_closed_total[30m]) - increase(harmony_voice_rejoined_total[30m]) > 3` | rejoin gagal berulang; cek izin/Lavalink |
+| Perebutan lease | `increase(harmony_player_contention_total[15m]) > 0` | dua proses menyentuh guild yang sama; cek lease basi |
 
 `harmony_lavalink_latency_ms` hanya muncul setelah sample pertama; alert harus
 memakai `absent()` atau `unless` agar "belum pernah diukur" tidak dianggap
