@@ -20,11 +20,11 @@ export function EnvBadge() {
         marginTop: 32,
         padding: '8px 12px',
         borderRadius: 8,
-        background: '#fff4e0',
-        border: '1px solid #7a4a00',
-        color: '#7a4a00',
+        background: 'var(--warn-bg)',
+        border: '1px solid var(--warn-fg)',
+        color: 'var(--warn-fg)',
         fontSize: 12,
-        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+        fontFamily: 'var(--font-mono)',
       }}
     >
       Mode uji aktif: sesi dibuat tanpa OAuth karena <code>DASHBOARD_DEV_FAKE_SESSION</code> menyala.{' '}

@@ -48,12 +48,15 @@ export default async function ServersPage() {
         }}
       >
         <div>
+          <p style={{ fontFamily: 'var(--font-display)', fontSize: 15, letterSpacing: '0.05em', margin: '16px 0 0' }}>
+            HARMONY
+          </p>
           <h1
             style={{
               fontSize: 36,
               lineHeight: 1.08,
               letterSpacing: '-0.02em',
-              fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+              fontFamily: 'var(--font-display)',
               marginTop: 16,
               marginBottom: 4,
             }}
@@ -62,10 +65,10 @@ export default async function ServersPage() {
           </h1>
           <p
             style={{
-              color: '#5a5e6e',
+              color: 'var(--muted)',
               margin: 0,
               fontSize: 13,
-              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+              fontFamily: 'var(--font-mono)',
             }}
           >
             {t('guilds.subtitle')}
@@ -96,9 +99,9 @@ export default async function ServersPage() {
                 alignItems: 'center',
                 gap: 12,
                 padding: '12px 14px',
-                border: '1px solid #d9d9d9',
+                border: '1px solid var(--line)',
                 borderRadius: 10,
-                background: '#ffffff',
+                background: 'var(--paper)',
               }}
             >
               <GuildIcon icon={guild.icon} name={guild.name} />
@@ -109,7 +112,7 @@ export default async function ServersPage() {
                   <Badge tone="ok">{t('guilds.badgeCanManage')}</Badge>
                   <Link
                     href={`/servers/${guild.id}`}
-                    style={{ ...buttonStyle, textDecoration: 'none', color: '#fff' }}
+                    style={{ ...buttonStyle, textDecoration: 'none', background: 'var(--accent)', color: 'var(--accent-ink)' }}
                   >
                     {t('guilds.open')}
                   </Link>
@@ -123,14 +126,17 @@ export default async function ServersPage() {
           ))}
         </ul>
       )}
+      <footer style={{ marginTop: 32, color: 'var(--muted)', fontFamily: 'var(--font-mono)', fontSize: 12 }}>
+        Harmony Dashboard
+      </footer>
     </main>
   );
 }
 
 const buttonStyle: CSSProperties = {
-  background: '#ececec',
-  color: '#343849',
-  border: '1px solid #bdbdbd',
+  background: 'var(--surface)',
+  color: 'var(--ink)',
+  border: '1px solid var(--line-strong)',
   borderRadius: 8,
   padding: '8px 14px',
   font: 'inherit',
@@ -146,7 +152,7 @@ function GuildIcon({ icon, name }: { icon: string | null; name: string }) {
           width: 32,
           height: 32,
           borderRadius: '50%',
-          background: '#ececec',
+          background: 'var(--surface)',
           display: 'grid',
           placeItems: 'center',
           fontSize: 14,
@@ -175,9 +181,9 @@ function GuildIcon({ icon, name }: { icon: string | null; name: string }) {
 
 function Badge({ tone, children }: { tone: 'ok' | 'warn' | 'muted'; children: ReactNode }) {
   const colors = {
-    ok: { bg: '#e6f4ea', fg: '#145c2e', border: '#8fbc9a' },
-    warn: { bg: '#fff4e0', fg: '#7a4a00', border: '#7a4a00' },
-    muted: { bg: '#ececec', fg: '#5a5e6e', border: '#d9d9d9' },
+    ok: { bg: 'var(--ok-bg)', fg: 'var(--ok-fg)', border: 'var(--ok-line)' },
+    warn: { bg: 'var(--warn-bg)', fg: 'var(--warn-fg)', border: 'var(--warn-fg)' },
+    muted: { bg: 'var(--surface)', fg: 'var(--muted)', border: 'var(--line)' },
   }[tone];
 
   return (
@@ -189,7 +195,7 @@ function Badge({ tone, children }: { tone: 'ok' | 'warn' | 'muted'; children: Re
         borderRadius: 999,
         padding: '3px 10px',
         fontSize: 12,
-        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+        fontFamily: 'var(--font-mono)',
         whiteSpace: 'nowrap',
       }}
     >
@@ -201,8 +207,8 @@ function Badge({ tone, children }: { tone: 'ok' | 'warn' | 'muted'; children: Re
 function Notice({ tone, children }: { tone: 'warn' | 'info'; children: ReactNode }) {
   const colors =
     tone === 'warn'
-      ? { bg: '#fff4e0', fg: '#7a4a00', border: '#7a4a00' }
-      : { bg: '#ffffff', fg: '#5a5e6e', border: '#d9d9d9' };
+      ? { bg: 'var(--warn-bg)', fg: 'var(--warn-fg)', border: 'var(--warn-fg)' }
+      : { bg: 'var(--paper)', fg: 'var(--muted)', border: 'var(--line)' };
 
   return (
     <div

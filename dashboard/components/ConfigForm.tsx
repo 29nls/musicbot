@@ -353,9 +353,9 @@ export function ConfigForm(props: ConfigFormProps) {
         <h2 style={sectionTitle}>{labels.modules}</h2>
         <p
           style={{
-            color: '#5a5e6e',
+            color: 'var(--muted)',
             fontSize: 12,
-            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+            fontFamily: 'var(--font-mono)',
             marginTop: -4,
           }}
         >
@@ -370,9 +370,9 @@ export function ConfigForm(props: ConfigFormProps) {
                 alignItems: 'center',
                 gap: 10,
                 padding: '10px 12px',
-                border: `1px solid ${changedKeys.includes(`modules.${module.moduleKey}`) ? '#7a4a00' : '#d9d9d9'}`,
+                border: `1px solid ${changedKeys.includes(`modules.${module.moduleKey}`) ? 'var(--warn-fg)' : 'var(--line)'}`,
                 borderRadius: 8,
-                background: '#ffffff',
+                background: 'var(--paper)',
                 cursor: readOnly ? 'not-allowed' : 'pointer',
               }}
             >
@@ -453,7 +453,7 @@ function Field(props: {
   return (
     <div style={{ display: 'grid', gap: 6 }}>
       <label htmlFor={`field-${field.patchKey}`} style={{ fontWeight: 600, fontSize: 14 }}>
-        {labels.fieldLabels[field.patchKey]} {changed ? <span style={{ color: '#7a4a00' }}>•</span> : null}
+        {labels.fieldLabels[field.patchKey]} {changed ? <span style={{ color: 'var(--warn-fg)' }}>•</span> : null}
       </label>
 
       {isSelect ? (
@@ -523,9 +523,9 @@ function Field(props: {
       <small
         id={`field-help-${field.patchKey}`}
         style={{
-          color: '#5a5e6e',
+          color: 'var(--muted)',
           fontSize: 12,
-          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+          fontFamily: 'var(--font-mono)',
         }}
       >
         {t(field.helpKey)}
@@ -533,7 +533,7 @@ function Field(props: {
         {field.maxLength !== undefined ? ` (≤ ${field.maxLength})` : ''}
       </small>
       {error ? (
-        <small id={`field-error-${field.patchKey}`} role="alert" style={{ color: '#9b1c1c' }}>
+        <small id={`field-error-${field.patchKey}`} role="alert" style={{ color: 'var(--bad-fg)' }}>
           {error}
         </small>
       ) : null}
@@ -558,8 +558,8 @@ function failureLines(payload: SaveResponse, labels: FormLabels): string[] {
 function ResultBox({ tone, title, lines }: { tone: 'ok' | 'bad'; title: string; lines: string[] }) {
   const colors =
     tone === 'ok'
-      ? { bg: '#e6f4ea', fg: '#145c2e', border: '#8fbc9a' }
-      : { bg: '#fdecec', fg: '#9b1c1c', border: '#c97070' };
+      ? { bg: 'var(--ok-bg)', fg: 'var(--ok-fg)', border: 'var(--ok-line)' }
+      : { bg: 'var(--bad-bg)', fg: 'var(--bad-fg)', border: 'var(--bad-line)' };
 
   return (
     <div
@@ -594,7 +594,7 @@ function ConfirmDialog(props: {
       data-testid="confirm-dialog"
       style={{ position: 'fixed', inset: 0, background: 'rgba(52,56,73,0.45)', display: 'grid', placeItems: 'center', padding: 20 }}
     >
-      <div style={{ background: '#ffffff', border: '1px solid #7a4a00', borderRadius: 12, padding: 20, maxWidth: 520 }}>
+      <div style={{ background: 'var(--paper)', border: '1px solid var(--warn-fg)', borderRadius: 12, padding: 20, maxWidth: 520 }}>
         <h3 style={{ marginTop: 0 }}>{props.title}</h3>
         <ul style={{ paddingLeft: 18 }}>
           {props.lines.map((line) => (
@@ -619,7 +619,7 @@ const sectionTitle: CSSProperties = {
   margin: 0,
   marginBottom: 10,
   letterSpacing: '-0.015em',
-  fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+  fontFamily: 'var(--font-display)',
 };
 
 const gridStyle: CSSProperties = {
@@ -629,9 +629,9 @@ const gridStyle: CSSProperties = {
 };
 
 const inputStyle: CSSProperties = {
-  background: '#ececec',
-  color: '#343849',
-  border: '1px solid #bdbdbd',
+  background: 'var(--surface)',
+  color: 'var(--ink)',
+  border: '1px solid var(--line-strong)',
   borderRadius: 8,
   padding: '8px 10px',
   font: 'inherit',
@@ -639,8 +639,8 @@ const inputStyle: CSSProperties = {
 };
 
 const primaryButton: CSSProperties = {
-  background: '#343849',
-  color: '#fff',
+  background: 'var(--accent)',
+  color: 'var(--accent-ink)',
   border: 'none',
   borderRadius: 8,
   padding: '10px 18px',
@@ -650,9 +650,9 @@ const primaryButton: CSSProperties = {
 };
 
 const secondaryButton: CSSProperties = {
-  background: '#ececec',
-  color: '#343849',
-  border: '1px solid #bdbdbd',
+  background: 'var(--surface)',
+  color: 'var(--ink)',
+  border: '1px solid var(--line-strong)',
   borderRadius: 8,
   padding: '10px 14px',
   font: 'inherit',

@@ -51,15 +51,15 @@ type Notice = { tone: 'ok' | 'warn' | 'error'; text: string };
 
 const POLL_MS = 2500;
 const CARD: CSSProperties = {
-  background: '#ffffff',
-  border: '1px solid #d9d9d9',
+  background: 'var(--paper)',
+  border: '1px solid var(--line)',
   borderRadius: 12,
   padding: '14px 16px',
 };
 const BUTTON: CSSProperties = {
-  background: '#ececec',
-  color: '#343849',
-  border: '1px solid #bdbdbd',
+  background: 'var(--surface)',
+  color: 'var(--ink)',
+  border: '1px solid var(--line-strong)',
   borderRadius: 8,
   padding: '8px 12px',
   font: 'inherit',
@@ -67,15 +67,15 @@ const BUTTON: CSSProperties = {
 };
 const MOVE_BUTTON: CSSProperties = {
   ...BUTTON,
-  background: '#ffffff',
-  border: '1px solid #bdbdbd',
+  background: 'var(--paper)',
+  border: '1px solid var(--line-strong)',
   padding: '8px 10px',
 };
-const PRIMARY: CSSProperties = { ...BUTTON, background: '#343849', color: '#fff', fontWeight: 600 };
+const PRIMARY: CSSProperties = { ...BUTTON, background: 'var(--accent)', color: 'var(--accent-ink)', fontWeight: 600 };
 const INPUT: CSSProperties = {
-  background: '#ececec',
-  color: '#343849',
-  border: '1px solid #bdbdbd',
+  background: 'var(--surface)',
+  color: 'var(--ink)',
+  border: '1px solid var(--line-strong)',
   borderRadius: 8,
   padding: '8px 10px',
   font: 'inherit',
@@ -85,13 +85,13 @@ const INPUT: CSSProperties = {
 const LABEL: CSSProperties = {
   display: 'block',
   fontSize: 12,
-  color: '#5a5e6e',
+  color: 'var(--muted)',
   marginBottom: 4,
-  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+  fontFamily: 'var(--font-mono)',
 };
 const MONO_META: CSSProperties = {
-  color: '#5a5e6e',
-  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+  color: 'var(--muted)',
+  fontFamily: 'var(--font-mono)',
 };
 
 async function readJson<T>(response: Response): Promise<T | null> {
@@ -675,9 +675,9 @@ export function MusicDashboard({ guildId }: { guildId: string }) {
           role={notice.tone === 'error' ? 'alert' : 'status'}
           aria-live="polite"
           style={{
-            background: notice.tone === 'ok' ? '#e6f4ea' : notice.tone === 'warn' ? '#fff4e0' : '#fdecec',
-            border: `1px solid ${notice.tone === 'ok' ? '#8fbc9a' : notice.tone === 'warn' ? '#7a4a00' : '#c97070'}`,
-            color: notice.tone === 'ok' ? '#145c2e' : notice.tone === 'warn' ? '#7a4a00' : '#9b1c1c',
+            background: notice.tone === 'ok' ? 'var(--ok-bg)' : notice.tone === 'warn' ? 'var(--warn-bg)' : 'var(--bad-bg)',
+            border: `1px solid ${notice.tone === 'ok' ? 'var(--ok-line)' : notice.tone === 'warn' ? 'var(--warn-fg)' : 'var(--bad-line)'}`,
+            color: notice.tone === 'ok' ? 'var(--ok-fg)' : notice.tone === 'warn' ? 'var(--warn-fg)' : 'var(--bad-fg)',
             borderRadius: 8,
             padding: '10px 12px',
             fontSize: 14,
@@ -728,7 +728,7 @@ export function MusicDashboard({ guildId }: { guildId: string }) {
                       alt=""
                       width={128}
                       height={128}
-                      style={{ borderRadius: 12, objectFit: 'cover', background: '#ececec', boxShadow: '0 8px 24px rgba(52,56,73,0.18)' }}
+                      style={{ borderRadius: 12, objectFit: 'cover', background: 'var(--surface)', boxShadow: '0 8px 24px rgba(52,56,73,0.18)' }}
                     />
                   ) : (
                     <div aria-hidden style={{ ...artworkPlaceholder, width: 128, height: 128, borderRadius: 12 }} />
@@ -737,7 +737,7 @@ export function MusicDashboard({ guildId }: { guildId: string }) {
                     <div style={{ fontWeight: 700, fontSize: 22, lineHeight: 1.2, overflowWrap: 'anywhere' }}>
                       {current.title}
                     </div>
-                    <div style={{ color: '#5a5e6e', fontSize: 14, marginTop: 2 }}>
+                    <div style={{ color: 'var(--muted)', fontSize: 14, marginTop: 2 }}>
                       {current.author || 'Artis tidak diketahui'}
                     </div>
                     <div style={{ ...MONO_META, fontSize: 12, marginTop: 6 }}>
@@ -745,14 +745,14 @@ export function MusicDashboard({ guildId }: { guildId: string }) {
                       Loop {player?.loopMode ?? 'off'}
                     </div>
                     <div
-                      style={{ marginTop: 12, height: 10, background: '#ececec', borderRadius: 5, overflow: 'hidden' }}
+                      style={{ marginTop: 12, height: 10, background: 'var(--surface)', borderRadius: 5, overflow: 'hidden' }}
                       role="progressbar"
                       aria-valuemin={0}
                       aria-valuemax={current.isStream ? undefined : current.durationMs}
                       aria-valuenow={current.isStream ? undefined : Math.min(position, current.durationMs)}
                       aria-label="Progres pemutaran"
                     >
-                      <div style={{ width: `${progress}%`, height: '100%', background: '#343849' }} />
+                      <div style={{ width: `${progress}%`, height: '100%', background: 'var(--ink)' }} />
                     </div>
                     <div style={{ ...MONO_META, fontSize: 12, marginTop: 6 }}>
                       {formatDuration(position)} / {current.isStream ? 'live' : formatDuration(current.durationMs)}
@@ -761,7 +761,7 @@ export function MusicDashboard({ guildId }: { guildId: string }) {
                 </div>
               ) : (
                 <div>
-                  <p style={{ margin: 0, color: '#5a5e6e' }}>
+                  <p style={{ margin: 0, color: 'var(--muted)' }}>
                     Belum ada pemutar aktif di server ini.
                   </p>
                   <p style={{ ...mutedText, marginBottom: 0 }}>
@@ -893,8 +893,8 @@ export function MusicDashboard({ guildId }: { guildId: string }) {
                       aria-pressed={source === item}
                       style={{
                         ...BUTTON,
-                        background: source === item ? '#343849' : '#d9d9d9',
-                        color: source === item ? '#fff' : '#343849',
+                        background: source === item ? 'var(--ink)' : 'var(--line)',
+                        color: source === item ? 'var(--paper)' : 'var(--ink)',
                         fontWeight: source === item ? 600 : 400,
                       }}
                     >
@@ -911,7 +911,7 @@ export function MusicDashboard({ guildId }: { guildId: string }) {
               </form>
 
               {searchError ? (
-                <p role="alert" style={{ color: '#9b1c1c', fontSize: 14, marginBottom: 0 }}>
+                <p role="alert" style={{ color: 'var(--bad-fg)', fontSize: 14, marginBottom: 0 }}>
                   {searchError}
                 </p>
               ) : null}
@@ -934,8 +934,8 @@ export function MusicDashboard({ guildId }: { guildId: string }) {
                       className="music-track-row"
                       style={{
                         ...trackRowStyle,
-                        background: '#ececec',
-                        border: '1px solid #d9d9d9',
+                        background: 'var(--surface)',
+                        border: '1px solid var(--line)',
                         borderRadius: 10,
                         padding: '10px 12px',
                         alignItems: 'flex-start',
@@ -961,14 +961,14 @@ export function MusicDashboard({ guildId }: { guildId: string }) {
                           alt=""
                           width={44}
                           height={44}
-                          style={{ borderRadius: 6, objectFit: 'cover', background: '#ececec' }}
+                          style={{ borderRadius: 6, objectFit: 'cover', background: 'var(--surface)' }}
                         />
                       ) : (
                         <div aria-hidden style={smallArtworkPlaceholder} />
                       )}
                       <div style={{ flex: 1, minWidth: 160 }}>
                         <div style={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{track.title}</div>
-                        <div style={{ color: '#5a5e6e', fontSize: 13 }}>
+                        <div style={{ color: 'var(--muted)', fontSize: 13 }}>
                           {track.author || 'Artis tidak diketahui'} · {formatDuration(track.durationMs)}
                         </div>
                         <div style={{ ...MONO_META, fontSize: 12 }}>{trackSourceLabel(track)}</div>
@@ -1062,7 +1062,7 @@ export function MusicDashboard({ guildId }: { guildId: string }) {
                       <span style={{ ...MONO_META, width: 24, textAlign: 'right', fontSize: 12 }}>{index + 1}</span>
                       <div style={{ flex: 1, minWidth: 160 }}>
                         <div style={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{track.title}</div>
-                        <div style={{ color: '#5a5e6e', fontSize: 13 }}>
+                        <div style={{ color: 'var(--muted)', fontSize: 13 }}>
                           {track.author || 'Artis tidak diketahui'} · {formatDuration(track.durationMs)}
                         </div>
                       </div>
@@ -1134,13 +1134,13 @@ export function MusicDashboard({ guildId }: { guildId: string }) {
                       width: '100%',
                       textAlign: 'left',
                       cursor: 'pointer',
-                      borderColor: playlist.id === selectedId ? '#343849' : '#d9d9d9',
-                      color: '#343849',
+                      borderColor: playlist.id === selectedId ? 'var(--ink)' : 'var(--line)',
+                      color: 'var(--ink)',
                       font: 'inherit',
                     }}
                   >
                     <span style={{ display: 'block', fontWeight: 600 }}>{playlist.name}</span>
-                    <span style={{ color: '#5a5e6e', fontSize: 13 }}>
+                    <span style={{ color: 'var(--muted)', fontSize: 13 }}>
                       {playlist.trackCount} lagu · {formatDuration(playlist.totalDurationMs)}
                     </span>
                   </button>
@@ -1212,7 +1212,7 @@ export function MusicDashboard({ guildId }: { guildId: string }) {
                       <span style={{ ...MONO_META, width: 22, textAlign: 'right', fontSize: 12 }}>{track.position}</span>
                       <div style={{ flex: 1, minWidth: 120 }}>
                         <div style={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{track.title}</div>
-                        <div style={{ color: '#5a5e6e', fontSize: 13 }}>
+                        <div style={{ color: 'var(--muted)', fontSize: 13 }}>
                           {track.author || 'Artis tidak diketahui'} · {formatDuration(track.durationMs)}
                         </div>
                       </div>
@@ -1288,9 +1288,9 @@ function trackSourceLabel(track: DashboardTrack): string {
 
 function noticeStyle(tone: Notice['tone']): CSSProperties {
   return {
-    background: tone === 'ok' ? '#e6f4ea' : tone === 'warn' ? '#fff4e0' : '#fdecec',
-    border: `1px solid ${tone === 'ok' ? '#8fbc9a' : tone === 'warn' ? '#7a4a00' : '#c97070'}`,
-    color: tone === 'ok' ? '#145c2e' : tone === 'warn' ? '#7a4a00' : '#9b1c1c',
+    background: tone === 'ok' ? 'var(--ok-bg)' : tone === 'warn' ? 'var(--warn-bg)' : 'var(--bad-bg)',
+    border: `1px solid ${tone === 'ok' ? 'var(--ok-line)' : tone === 'warn' ? 'var(--warn-fg)' : 'var(--bad-line)'}`,
+    color: tone === 'ok' ? 'var(--ok-fg)' : tone === 'warn' ? 'var(--warn-fg)' : 'var(--bad-fg)',
     borderRadius: 8,
     padding: '10px 12px',
     fontSize: 14,
@@ -1299,9 +1299,9 @@ function noticeStyle(tone: Notice['tone']): CSSProperties {
 
 function Badge({ tone, children }: { tone: 'ok' | 'warn' | 'muted'; children: ReactNode }) {
   const colors = {
-    ok: { bg: '#e6f4ea', fg: '#145c2e', border: '#8fbc9a' },
-    warn: { bg: '#fff4e0', fg: '#7a4a00', border: '#7a4a00' },
-    muted: { bg: '#ececec', fg: '#5a5e6e', border: '#d9d9d9' },
+    ok: { bg: 'var(--ok-bg)', fg: 'var(--ok-fg)', border: 'var(--ok-line)' },
+    warn: { bg: 'var(--warn-bg)', fg: 'var(--warn-fg)', border: 'var(--warn-fg)' },
+    muted: { bg: 'var(--surface)', fg: 'var(--muted)', border: 'var(--line)' },
   }[tone];
 
   return (
@@ -1313,7 +1313,7 @@ function Badge({ tone, children }: { tone: 'ok' | 'warn' | 'muted'; children: Re
         borderRadius: 999,
         padding: '3px 10px',
         fontSize: 12,
-        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+        fontFamily: 'var(--font-mono)',
         whiteSpace: 'nowrap',
       }}
     >
@@ -1327,23 +1327,23 @@ const headingStyle: CSSProperties = {
   margin: 0,
   marginBottom: 8,
   letterSpacing: '-0.015em',
-  fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+  fontFamily: 'var(--font-display)',
 };
-const mutedText: CSSProperties = { color: '#5a5e6e', fontSize: 14, marginTop: 8 };
+const mutedText: CSSProperties = { color: 'var(--muted)', fontSize: 14, marginTop: 8 };
 const trackRowStyle: CSSProperties = { display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' };
 const artworkPlaceholder: CSSProperties = {
   width: 84,
   height: 84,
   borderRadius: 8,
-  background: '#ececec',
-  border: '1px solid #d9d9d9',
+  background: 'var(--surface)',
+  border: '1px solid var(--line)',
   flex: '0 0 auto',
 };
 const smallArtworkPlaceholder: CSSProperties = {
   width: 44,
   height: 44,
   borderRadius: 6,
-  background: '#ececec',
-  border: '1px solid #d9d9d9',
+  background: 'var(--surface)',
+  border: '1px solid var(--line)',
   flex: '0 0 auto',
 };

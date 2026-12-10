@@ -41,7 +41,7 @@ export default async function MusicPage({ params }: PageProps) {
   if (verdict !== 'allowed') {
     return (
       <main style={{ maxWidth: 620 }}>
-        <Link href="/servers" style={{ color: '#5a5e6e', fontSize: 12, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' }}>
+        <Link href="/servers" style={{ color: 'var(--muted)', fontSize: 12, fontFamily: 'var(--font-mono)' }}>
           ← Kembali
         </Link>
         <div role="alert" style={alertStyle}>
@@ -60,7 +60,7 @@ export default async function MusicPage({ params }: PageProps) {
 
   return (
     <main>
-      <Link href={`/servers/${guildId}`} style={{ color: '#5a5e6e', fontSize: 12, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' }}>
+      <Link href={`/servers/${guildId}`} style={{ color: 'var(--muted)', fontSize: 12, fontFamily: 'var(--font-mono)' }}>
         ← Kembali
       </Link>
       <h1
@@ -68,7 +68,7 @@ export default async function MusicPage({ params }: PageProps) {
           fontSize: 36,
           lineHeight: 1.08,
           letterSpacing: '-0.02em',
-          fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+          fontFamily: 'var(--font-display)',
           marginTop: 16,
           marginBottom: 4,
         }}
@@ -77,10 +77,10 @@ export default async function MusicPage({ params }: PageProps) {
       </h1>
       <p
         style={{
-          color: '#5a5e6e',
+          color: 'var(--muted)',
           marginTop: 0,
           fontSize: 13,
-          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+          fontFamily: 'var(--font-mono)',
         }}
       >
         Lihat apa yang sedang diputar, cari lagu, dan kendalikan bot dari sini.
@@ -93,9 +93,9 @@ export default async function MusicPage({ params }: PageProps) {
 
 const alertStyle: CSSProperties = {
   marginTop: 16,
-  background: '#fff4e0',
-  border: '1px solid #7a4a00',
-  color: '#7a4a00',
+  background: 'var(--warn-bg)',
+  border: '1px solid var(--warn-fg)',
+  color: 'var(--warn-fg)',
   borderRadius: 10,
   padding: '16px 18px',
 };

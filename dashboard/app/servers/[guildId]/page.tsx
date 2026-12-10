@@ -124,12 +124,12 @@ export default async function ConfigPage({ params }: PageProps) {
   return (
     <main>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <Link href="/servers" style={{ color: '#5a5e6e', fontSize: 12, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' }}>
+        <Link href="/servers" style={{ color: 'var(--muted)', fontSize: 12, fontFamily: 'var(--font-mono)' }}>
           ← {t('action.back')}
         </Link>
         <Link
           href={`/servers/${guildId}/music`}
-          style={{ color: '#343849', fontSize: 14, fontWeight: 600 }}
+          style={{ color: 'var(--ink)', fontSize: 14, fontWeight: 600 }}
         >
           Buka panel musik
         </Link>
@@ -140,7 +140,7 @@ export default async function ConfigPage({ params }: PageProps) {
           fontSize: 36,
           lineHeight: 1.08,
           letterSpacing: '-0.02em',
-          fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+          fontFamily: 'var(--font-display)',
           marginTop: 16,
           marginBottom: 4,
         }}
@@ -149,10 +149,10 @@ export default async function ConfigPage({ params }: PageProps) {
       </h1>
       <p
         style={{
-          color: '#5a5e6e',
+          color: 'var(--muted)',
           marginTop: 0,
           fontSize: 13,
-          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+          fontFamily: 'var(--font-mono)',
         }}
       >
         {t('config.subtitle')} {t('config.localeLabel')}: {LOCALE_LABELS[locale]}.
@@ -243,7 +243,7 @@ function ReadFailed({ guildId, reason }: { guildId: string; reason: string }) {
 
   return (
     <main style={{ maxWidth: 620 }}>
-      <Link href="/servers" style={{ color: '#5a5e6e', fontSize: 12, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' }}>
+      <Link href="/servers" style={{ color: 'var(--muted)', fontSize: 12, fontFamily: 'var(--font-mono)' }}>
         ← {t('action.back')}
       </Link>
       <div role="alert" style={{ ...alertStyle, marginTop: 16 }}>
@@ -270,7 +270,7 @@ function Blocked({
 
   return (
     <main style={{ maxWidth: 620 }}>
-      <Link href="/servers" style={{ color: '#5a5e6e', fontSize: 12, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' }}>
+      <Link href="/servers" style={{ color: 'var(--muted)', fontSize: 12, fontFamily: 'var(--font-mono)' }}>
         ← {t('action.back')}
       </Link>
       <div role="alert" style={{ ...alertStyle, marginTop: 16 }}>
@@ -283,9 +283,9 @@ function Blocked({
 }
 
 const alertStyle: CSSProperties = {
-  background: '#fff4e0',
-  border: '1px solid #7a4a00',
-  color: '#7a4a00',
+  background: 'var(--warn-bg)',
+  border: '1px solid var(--warn-fg)',
+  color: 'var(--warn-fg)',
   borderRadius: 10,
   padding: '16px 18px',
 };
