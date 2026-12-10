@@ -18,7 +18,7 @@ import { unlink } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Readable } from 'node:stream';
+import type { Readable, Writable } from 'node:stream';
 
 import type { FilterMode } from '../filters.js';
 import { StreamError, toStreamError } from './errors.js';
@@ -122,21 +122,18 @@ export async function createDirectStream(options: DirectStreamOptions): Promise<
     stderr = `${stderr}${chunk.toString()}`.slice(-8_000);
   });
 
-  const stop = (): void => {
-    if (stopped) return;
-    stopped = true;
-
-    if (!proc.killed) proc.kill('SIGKILL');
-    if (tempPath) void unlink(tempPath).catch(() => undefined);
-  };
-
   let inputPath: string | null = null;
   let source: Readable;
+  let sink: Writable | null = null;
+  // Yang lengkap dipasang setelah encoder lahir; pada jalur gagal dini tidak ada yang perlu dibunuh lagi.
+  let stop: () => void = () => undefined;
 
   if (seekSeconds > 0) {
     // Seek akurat butuh berkas utuh, jadi stream diunduh dulu ke disk.
     try {
-      tempPath = await bufferToFile(proc, SEEK_DOWNLOAD_TIMEOUT_MS, () => stderr);
+      tempPath = await bufferToFile(proc, SEEK_DOWNLOAD_TIMEOUT_MS, () => stderr, (created) => {
+        sink = created;
+      });
     } catch (error) {
       stop();
       throw error;
@@ -175,6 +172,20 @@ export async function createDirectStream(options: DirectStreamOptions): Promise<
   // tidak turun ke bawaan encoder (64/96 kbps). 128 kbps adalah langkah aman
   // yang tetap didukung voice channel biasa.
   encoder.setBitrate(128000);
+
+  // Ketiga tahap dibunuh dari satu tempat. yt-dlp bisa mati dulu tanpa memicu
+  // cleanup turunan, jadi ffmpeg dan encoder di-destroy eksplisit; sink
+  // `bufferToFile` ikut ditutup supaya tidak menulis ke berkas yang di-unlink.
+  stop = (): void => {
+    if (stopped) return;
+    stopped = true;
+
+    if (!proc.killed) proc.kill('SIGKILL');
+    ffmpeg.destroy();
+    encoder.destroy();
+    sink?.destroy();
+    if (tempPath) void unlink(tempPath).catch(() => undefined);
+  };
 
   const reportFailure = (message: string): void => {
     if (stopped) return;
@@ -271,10 +282,11 @@ function waitForFirstPacket(
 }
 
 /** Unduh stream ke berkas sementara dan tunggu sampai selesai. */
-function bufferToFile(
+export function bufferToFile(
   proc: YtDlpProcess,
   timeoutMs: number,
   stderr: () => string,
+  onSink: (sink: Writable) => void = () => undefined,
 ): Promise<string> {
   const stdout = proc.stdout;
   if (!stdout) {
@@ -286,9 +298,19 @@ function bufferToFile(
     `harmony-seek-${Date.now()}-${Math.random().toString(36).slice(2)}.tmp`,
   );
   const sink = createWriteStream(target);
+  onSink(sink);
 
   return new Promise<string>((resolve, reject) => {
+    // Hanya pemilik yang menang yang menghapus: sekali resolve (berkas menjadi
+    // milik pemanggil) atau sekali reject. Race bisa memicu dua jalur di detik
+    // yang sama, jadi takdir ditentukan di sini, bukan di listener.
+    let settled = false;
+
     const fail = (error: Error): void => {
+      // Sink sudah menutup berkas untuk pemanggil: berhenti memegangnya, jangan
+      // menghapus milik pemanggil.
+      if (settled) return;
+      settled = true;
       clearTimeout(timer);
       sink.destroy();
       void unlink(target).catch(() => undefined);
@@ -303,6 +325,8 @@ function bufferToFile(
     stdout.once('error', fail);
     sink.once('error', fail);
     sink.once('finish', () => {
+      if (settled) return;
+      settled = true;
       clearTimeout(timer);
       resolve(target);
     });
