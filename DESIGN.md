@@ -3,6 +3,9 @@
 Berlaku untuk `dashboard/`. Filter slop-nya ada di `.agents/skills/antislop/`;
 dokumen ini memberi arah, bukan aturan tambahan.
 
+Mode antislop sesi redesign ini: **after** (audit setelah selesai, instruksi
+orkestrator Task HARMONY-SANTIONI; subagent tidak bertanya ke user).
+
 ## Apa ini
 
 Dashboard web untuk admin server Discord: memilih server, melihat konfigurasi bot,
@@ -11,194 +14,214 @@ konsumen. Orang datang untuk menyelesaikan satu hal lalu pergi.
 
 ## Posisi merek
 
-**Harmony terasa seperti konsol operasional terang yang tenang, bukan aplikasi
-Discord dan bukan SaaS generik.**
+**Harmony terasa seperti stage gelap dengan interior terang yang tenang.**
+Referensi visual resmi: **santionispirits.com**. Dua zona mengikuti referensi itu:
+landing gelap (stage `#1d1d1d`, loader layar penuh, entry-gate dua tombol, hero
+canvas) dan interior terang (`/servers/*`, permukaan krem/putih, tinta `#121212`)
+untuk form dan tabel, mengikuti pola `TasteUI` referensi yang memang terang untuk
+konten. Alasan satu baris: suasana stage hanya untuk pintu masuk; pekerjaan
+membaca form butuh permukaan terang yang kontrasnya tinggi.
 
-Referensi visual resmi: **continuance.ai**. Bahasa visualnya diukur dari sana:
-halaman terang `#f4f4f4`, tinta `#343849`, tipografi mono untuk label log, judul
-grotesque besar dengan tracking ketat, dan nol warna jenuh. Alasannya satu baris:
-dashboard dibaca sebagai alat kerja 20 detik, jadi hierarki harus datang dari
-ukuran, bobot, dan kontras tinta, bukan dari aksen warna.
+Izin user tercatat di plan redesign: menyalin teks, font, aset, WebGL, loader, dan
+age-gate referensi untuk pekerjaan ini. Mode antislop sesi: **after**.
 
-Ini bukan meniru Discord. Kesamaan tugas (memilih guild, mengubah satu channel
-log) tidak butuh kesamaan palet; palet gelap Discord justru memaksa aksen blurple
-dan teks samar yang kontrasnya tipis di permukaan kecil.
+**Dial: ENERGY 2 / RHYTHM 2 / MOTION 2.** Landing adalah satu layar stage
+(fokus tunggal wordmark + CTA), interior seragam dengan satu jeda (header
+wordmark). Motion hanya loader ~900ms, orb canvas lambat, dan hover/focus.
 
-## Tiga dial
+Alasan satu baris per keputusan visual utama:
 
-**ENERGY 1 / RHYTHM 2 / MOTION 1**
-
-- **ENERGY 1**: ini alat operasional. Tidak ada hero, tidak ada ajakan mendaftar,
-  tidak ada angka pemasaran. Yang pertama terlihat selalu tugasnya.
-- **RHYTHM 2**: sebagian besar halaman seragam (daftar server, form), dengan satu
-  jeda yang disengaja: panel ringkasan status di atas form konfigurasi.
-- **MOTION 1**: hanya transisi hover, focus, dan buka/tutup dialog. Tidak ada
-  animasi masuk, parallax, atau hitungan angka. Skeleton musik tetap ada karena
-  itu state memuat nyata, bukan dekorasi.
-
-## Palet
-
-Monokrom terang. Latar `#f4f4f4`, permukaan putih atau `#ececec`, tinta
-`#343849`, satu abu redup yang tetap AA, dan tiga pasangan status terang. Tidak
-ada warna jenuh; status dibaca dari teks dan bingkai, bukan dari saturasi.
-
-| Peran | Hex | Dipakai untuk |
-| --- | --- | --- |
-| Latar halaman | `#f4f4f4` | `body` |
-| Permukaan | `#ffffff` | kartu, panel, dialog, hasil pencarian |
-| Permukaan naik | `#ececec` | tombol sekunder, ikon guild tanpa gambar, trek progres, placeholder artwork |
-| Garis | `#bdbdbd` | border kontrol yang bisa ditekan |
-| Garis redup | `#d9d9d9` | border kartu dan pemisah baris |
-| Teks utama | `#343849` | isi, judul, nama server |
-| Teks redup | `#5a5e6e` | subjudul mono, meta, bantuan field, tautan kembali |
-| Tinta tombol primer | `#343849` | satu tombol utama per layar, teks `#ffffff` |
-| Sukses | `#e6f4ea` / `#145c2e` | badge dan notice berhasil, bingkai `#8fbc9a` |
-| Peringatan | `#fff4e0` / `#7a4a00` | badge `unknown`, notice DB atau Discord mati |
-| Bahaya | `#fdecec` / `#9b1c1c` | notice gagal, kesalahan field |
-
-Kontras terukur (WCAG AA butuh 4,5:1 untuk teks normal). Semua rasio dihitung
-dari nilai hex di atas:
-
-| Pasangan | Rasio |
+| Keputusan | Alasan |
 | --- | --- |
-| `#343849` di `#f4f4f4` | 10,56:1 |
-| `#343849` di `#ffffff` | 11,62:1 |
-| `#343849` di `#ececec` | 9,83:1 |
-| `#ffffff` di `#343849` (tombol primer) | 11,62:1 |
-| `#5a5e6e` di `#f4f4f4` | 5,86:1 |
-| `#5a5e6e` di `#ffffff` | 6,44:1 |
-| `#5a5e6e` di `#ececec` | 5,45:1 |
-| `#343849` di `#ececec` (tombol sekunder) | 9,83:1 |
-| `#145c2e` di `#e6f4ea` | 7,11:1 |
-| `#7a4a00` di `#fff4e0` | 6,86:1 |
-| `#9b1c1c` di `#fdecec` | 7,14:1 |
-| `#9b1c1c` di `#ffffff` (kesalahan field) | 6,54:1 |
+| Stage gelap hanya di landing | Pintu masuk terasa seperti stage referensi; pekerjaan form butuh terang |
+| Krem `#f3f1e9` interior | Angka ground referensi, bukan krem karangan |
+| Aksen merah satu per layar | Hierarki aksi, bukan dekorasi |
+| Radius 0 pada CTA/gate | Referensi persegi tajam; radius lama terasa generik |
+| Canvas 2D, bukan WebGL | Rasa stage tanpa runtime scene untuk alat 20 detik |
+| Gate setelah loader | Pola age-gate yang diminta user; sesi tab tidak berulang |
 
-Batas: teks redup `#5a5e6e` adalah warna teks normal paling samar yang boleh
-dipakai, dan hanya di atas `#f4f4f4`, `#ffffff`, atau `#ececec`. Jangan pakai abu
-yang lebih terang untuk teks; kalau butuh lebih samar, pakai `disabled` (opasitas
-sistem) bukan warna baru. Teks status selalu memakai warna teks pasangannya
-(`#145c2e`, `#7a4a00`, `#9b1c1c`), tidak pernah teks utama di atas latar status.
+## Angka referensi terukur (Task 1, curl 2026-12-10)
+
+Diambil ulang dari HTML/CSS live `https://santionispirits.com/` (inline CSS
+28533 byte) dan scene JSON `assets/data/uil.1782836328290.json`. Angka referensi
+menang atas contoh di plan bila berbeda.
+
+- `body{background-color:#1d1d1d}` adalah background body aktual. Tidak ada rule
+  background pada `html`. Contoh plan `#1c1c1c` **tidak ditemukan** di CSS live.
+- `.LoaderView{background-color:#1d1d1d;color:#fff}`; loading-bar lebar
+  203px menjadi 300px, stroke `#fff`, track opacity `.5`, fill opacity `1`,
+  stroke-width 5, radius `2em`, variabel `--loader-per`.
+- `.AgeGate{color:#fff;background:transparent;z-index:98}`; tombol aksi
+  96x48px, border 3px putih, hover/focus ke `#c82924`.
+- Warna CSS live: `#121212`, `#1d1d1d`, `#c82924`, `#ffffff`, `#f0f0f0` (hanya
+  playground teks), `#000`, `#666`, `#ccc`, `#007bff`, `#0056b3`, `#00f`.
+  Warna contoh plan `#784515` dan `#af8a5d` tidak ada di CSS live.
+- Krem terang dominan ada di shader scene JSON: `#f3f1e9` (15 kemunculan,
+  `NearGroundShader uColor` ColosseumScene). CSS UI terang referensi memakai
+  `#ffffff`, yang dipetakan ke `--paper`.
+- `--muted`, `--line`, dan pasangan status **tidak ada** di referensi CSS.
+  Nilainya turunan gelap di atas krem, dipilih untuk lolos kontras terukur
+  di bawah ini, bukan angka referensi.
+
+## Palet token final
+
+Satu blok `:root` di `dashboard/app/globals.css` adalah satu-satunya sumber
+warna. Komponen memakai `var(--...)`.
+
+| Token | Nilai | Sumber / peran |
+| --- | --- | --- |
+| `--stage` | `#1d1d1d` | background body referensi aktual |
+| `--stage-2` | `#1d1d1d` | latar LoaderView referensi |
+| `--ink` | `#121212` | teks utama, teks di permukaan terang |
+| `--paper` | `#ffffff` | teks di stage gelap, permukaan kartu interior |
+| `--surface` | `#f3f1e9` | krem ground dominan scene referensi; latar body interior |
+| `--accent` | `#c82924` | satu aksi primer per layar, focus, hover gate/CTA |
+| `--accent-ink` | `#ffffff` | teks di atas tombol aksen |
+| `--line` | `#d8d2c4` | border kartu dan pemisah, turunan krem |
+| `--line-strong` | `#b9b09c` | border kontrol yang bisa ditekan, turunan krem |
+| `--muted` | `#5c554b` | teks redup di permukaan terang, turunan terukur |
+| `--muted-on-dark` | `rgba(255,255,255,0.72)` | teks redup di stage gelap landing |
+| `--line-on-dark` | `rgba(255,255,255,0.24)` | track loading-bar di atas stage |
+| `--ok-bg`/`--ok-fg`/`--ok-line` | `#e6f4ea`/`#145c2e`/`#8fbc9a` | status berhasil |
+| `--warn-bg`/`--warn-fg` | `#fff4e0`/`#7a4a00` | status peringatan |
+| `--bad-bg`/`--bad-fg`/`--bad-line` | `#fdecec`/`#9b1c1c`/`#c97070` | status gagal |
+
+### Kontras terukur
+
+Dihitung dengan skrip luminansi WCAG dari nilai final di atas (Task 10).
+Output aktual:
+
+```text
+ink/surface 16.57
+ink/paper 18.73
+muted/surface 6.5
+muted/paper 7.35
+paper/stage 16.86
+paper/accent 5.53
+accent/paper 5.53
+accent/surface 4.89
+ok-fg/ok-bg 7.11
+warn-fg/warn-bg 6.86
+bad-fg/bad-bg 7.14
+bad-fg/paper 8.15
+```
+
+Semua pasangan teks normal di atas >= 4,5:1, termasuk aksen di atas kertas
+(5,53) dan di atas krem (4,89), jadi tidak ada batasan ukuran teks untuk merah
+dari hasil ukur ini. Merah tetap dibatasi satu aksi primer per layar karena
+aturan hierarki, bukan karena kontras. Jangan gelapkan `--accent` diam-diam;
+kalau nilai token berubah, hitung ulang tabel ini.
 
 ## Tipografi
 
-- Judul: grotesque sistem yang sudah terpasang
-  (`system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`), tracking ketat
-  `-0.02em` untuk judul halaman dan `-0.015em` untuk judul bagian. Ukuran besar
-  datang dari skala, bukan dari dekorasi: 44 judul masuk, 36 judul halaman,
-  20 judul bagian dan judul panel musik.
-- Isi dan kontrol: keluarga sistem yang sama, 14px, berat 400, tinggi baris 1,5.
-  Nol unduhan font baru; referensi memakai Roboto Mono untuk badan, tetapi
-  dashboard ini tetap memakai font sistem agar tidak menambah beban unduhan
-  untuk alat yang dibaca 20 detik.
-- Label log dan meta: `ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`
-  pada 12 sampai 13px untuk subjudul halaman, bantuan field, label kontrol musik,
-  badge status, posisi antrean, dan catatan izin. Mono menandai "ini data",
-  sans menandai "ini ajakan". Jangan campur dalam satu baris kalimat.
-- Tanpa huruf kapital semua. Label mono tetap huruf kalimat biasa.
+Font lokal lewat `next/font/local` di `layout.tsx`, variable
+`--font-pp-display`, `--font-pp-regular`, `--font-gt-era`, `--font-charles`.
+File woff2 di `dashboard/app/fonts/` diunduh dari domain referensi, izin user
+tercatat di atas.
 
-## Spasi, radius, lebar
+- Display: PPNikkeiMaru-Ultrabold 800 (`--font-display`). Judul landing
+  `clamp(40px, 8vw, 88px)`, wordmark interior 15px, gate heading raksasa.
+  Alasan: suara tipografi referensi yang terbawa utuh (identitas, bukan default).
+- Body: GT-Era-Text-Light 200 (`--font-body`) dengan fallback system-ui.
+  Alasan: ringan seperti referensi; fallback menjaga keterbacaan bila font
+  gagal dimuat.
+- Script: Charles Rosie Regular (`--font-script`), hanya untuk aksen satu kata
+  bila pemisahan kata dari kunci i18n memungkinkan tanpa hardcode teks.
+  Implementasi landing saat ini tidak memakainya karena judul datang sebagai
+  satu kunci `login.title`; token tetap disediakan.
+- Mono: `ui-monospace` (`--font-mono`) untuk label data, badge, dan meta,
+  bukan dekorasi.
 
-- Satuan dasar 4px. Nilai yang dipakai: 4, 8, 10, 12, 14, 16, 18, 24, 32, 64.
-- Radius 8 untuk input dan tombol, 10 untuk baris kartu dan notice, 12 untuk
-  panel, 999 hanya untuk badge status. Jangan membuat semua elemen pil.
-- Lebar konten 960px. Halaman masuk 560px. Padding halaman `32px 20px 64px`.
+## Komponen khas
 
-## Komponen
+- **Loader** (`Loader.tsx`): layar penuh `--stage-2`, wordmark HARMONY display
+  di tengah, bar `clamp(203px, 26vw, 300px)` track `--line-on-dark` opacity
+  efektif .24 di atas stage (referensi track stroke putih opacity .5 di atas
+  `#1d1d1d`; nilai token dipilih agar tetap terbaca sebagai track, bukan teks),
+  fill `--paper`, radius `2em`, progres `--loader-per` via rAF ~900ms setelah
+  load. `prefers-reduced-motion` langsung selesai. `role="status"` dengan label
+  `gate.loading`.
+- **EntryGate** (`EntryGate.tsx`): meniru pola age-gate referensi (heading
+  terbagi dua `clip-path:inset(0)`, atas `flex-end`, bawah `flex-start`, tombol
+  96x48 border 3px) dengan salinan konteks Harmony, **bukan** label umur.
+  Klik masuk menulis `sessionStorage harmony-entered=1`; klik keluar menampilkan
+  state denied (`aria-live="polite"`) dengan tautan `/` yang berfungsi.
+  Fokus otomatis ke tombol masuk. Hanya di landing; route ter-login tidak
+  pernah terblokir gate.
+- **HeroCanvas** (`HeroCanvas.tsx`): Canvas 2D native tanpa dependency sebagai
+  pengganti runtime WebGL referensi. Latar dibaca dari token `--stage`; dua orb
+  radial lambat (aksen `rgba(200,41,36,0.20)`, krem `rgba(243,241,233,0.10)`)
+  adalah **nilai gambar canvas, pengecualian satu-satunya** dari aturan token,
+  karena canvas menggambar piksel, bukan warna UI. `pointer-events:none`,
+  `aria-hidden`, statis pada `prefers-reduced-motion`, berhenti saat tab hidden.
+- **Landing** (`page.tsx` + `LandingGate.tsx`): Server Component tetap
+  me-render isi; logika sesi, redirect ke `/servers`, dan mapping
+  `PUBLIC_REASONS` tidak berubah. Loader dan gate muncul setelah JS jalan,
+  jadi ada flash konten sesaat sebelum gate (diterima; render gate di server
+  akan membahayakan redirect sesi). CTA tetap `href="/api/auth/login"` dan
+  `t('login.cta')`, gaya tombol referensi radius 0 border 3px.
+- **Interior**: satu aksi primer merah (`--accent`) per layar; aksi lain
+  sekunder berbingkai `--line-strong` di atas `--surface`. Header daftar server
+  berisi wordmark display 15px dan form keluar yang sudah ada (POST utuh,
+  hanya gaya). Footer interior satu baris mono `--muted` tanpa tautan mati.
 
-- **Tombol primer**: tinta `#343849`, teks `#ffffff`, radius 8, padding
-  `10px 18px`, berat 600. Maksimal satu per layar. Di panel musik, hierarki
-  primer hanya pada Pause/Resume saat ada lagu diputar; aksi lain (Cari, Putar
-  terpilih, Buat playlist, Putar playlist) adalah tombol sekunder berbingkai
-  agar tidak ada dua tombol gelap yang bersaing.
-- **Tombol sekunder**: latar `#ececec`, teks `#343849`, border 1px `#bdbdbd`.
-  Untuk Keluar, Batal, Simpan perubahan kecil, dan semua aksi musik selain
-  primer. Tombol kecil di dalam baris (Naik, Turun, Hapus) memakai latar putih
-  dengan bingkai yang sama supaya terbaca sebagai kontrol di atas kartu putih.
-- **Badge status**: selalu teks, tidak pernah warna saja, label mono 12px. `ok`
-  hijau terang, `warn` kuning terang, `muted` abu `#ececec`. Badge `unknown`
-  memakai `?` dan disertai kalimat penjelas.
-- **Baris server**: kartu `#ffffff`, border `#d9d9d9`, radius 10, ikon 32px bulat.
-  Ikon tanpa gambar memakai inisial di atas `#ececec`.
-- **Input dan select**: latar `#ececec`, teks `#343849`, border `#bdbdbd`,
-  radius 8. Label selalu terlihat di atas kontrol, bukan placeholder sebagai
-  label. Di kartu musik, input berada di atas permukaan putih sehingga latar
-  `#ececec` terbaca sebagai cekungan kontrol.
-- **Notice**: satu blok dengan latar status terang, border 1px, radius 8 atau 10,
-  padding `10px 12px`. Notice kegagalan memakai `role="alert"`.
-- **Dialog konfirmasi**: satu dialog untuk semua perubahan besar, menyebut nilai
-  lama. Panel putih, bingkai peringatan `#7a4a00`, scrim tinta transparan. Bukan
-  dialog per field.
-- **Progres dan artwork**: trek progres `#ececec` dengan isi tinta `#343849`;
-  placeholder artwork `#ececec` berbingkai `#d9d9d9`. Tidak ada bayangan besar.
+Alasan pola visual (satu baris tiap teknik): loader penuh layar meniru
+`LoaderView` karena itu bahasa "sedang membuka stage" referensi; gate dua tombol
+meniru `AgeGate` karena user meminta pola itu disalin; orb canvas meniru rasa
+stage hidup tanpa mengimpor runtime Three.js/UIL yang berat untuk dashboard;
+radius 0 pada CTA/gate mengikuti referensi yang persegi tajam.
 
 ## State yang wajib ada
 
 - **Kosong**: server tanpa hasil, guild tanpa channel, antrean kosong, playlist
-  kosong. Jelaskan kenapa kosong dan apa langkah berikutnya. Jangan tampilkan
-  kartu kosong.
-- **Memuat**: tombol berubah teks dan `disabled` selama `busy`. Skeleton musik
-  memakai gradasi terang `#ececec` ke `#ffffff` (satu-satunya gradien yang
-  diizinkan, karena itu indikator memuat, bukan permukaan). Tidak ada spinner
-  dekoratif.
-- **Gagal**: notice dengan sebab yang boleh diketahui pengguna, plus satu langkah
-  yang bisa dilakukan. Jangan menampilkan pesan internal.
+  kosong. Jelaskan kenapa kosong dan langkah berikutnya.
+- **Memuat**: Loader di landing, skeleton musik, tombol `disabled` saat `busy`.
+  Skeleton adalah satu-satunya gradien yang diizinkan (indikator memuat).
+- **Gagal**: notice token status dengan `role="alert"` bila kegagalan butuh
+  perhatian segera, plus satu langkah yang bisa dilakukan.
+- **Ditolak di gate**: state denied dengan alasan dan tautan kembali berfungsi.
 - **Hanya baca**: saat Discord tidak menjawab, form tetap tampil, kontrol
-  `disabled`, dan ada satu kalimat yang menyebut alasannya.
+  `disabled`, dengan kalimat alasannya (perilaku lama, tidak berubah).
 
 ## Teks dan suara
 
-- Bahasa Indonesia, sapaan "Anda", kalimat pendek, huruf kalimat biasa.
-- Tombol menyebut aksi nyata: "Simpan perubahan", "Keluar", "Buka pengaturan".
-  Bukan "Mulai", "Pelajari", "Jelajahi".
-- Tanpa em dash. Tanpa kata pemasaran: seamless, powerful, revolusioner, AI-powered.
-- Angka hanya dari sumber nyata. Tanpa angka, lebih baik daripada angka palsu.
-- Nama modul dan field memakai katalog terjemahan yang sama dengan bot, supaya
-  dashboard dan `/config` tidak pernah berbeda kalimat.
+- Bahasa mengikuti katalog `dashboard/lib/messages.ts` (`id` dan `en`);
+  teks gate memakai kunci `gate.*` di katalog yang sama dengan `login.*`,
+  tidak ada string Bahasa Indonesia hardcode di komponen.
+- Tanpa em dash (`—`) di teks UI. Tanpa statistik atau testimonial palsu.
+- Tanpa kata pemasaran: seamless, powerful, revolusioner, AI-powered.
+- Nama modul dan field memakai katalog bot, supaya dashboard dan `/config`
+  tidak berbeda kalimat.
 
 ## Yang dilarang
 
-Gradient permukaan, glassmorphism, glow, bayangan besar, latar grid, ikon
-sparkle atau robot, badge "AI", emoji dekoratif, skeleton sebagai tangkapan
-produk, animasi masuk, dua aksen bersamaan, blurple atau warna jenuh lain, dan
-warna di luar tabel palet. Tema gelap `.discord` lama dilarang: tidak ada teks
-terang di atas gelap, tidak ada permukaan `#232428` dan sekeluarganya.
+Palet Continuance lama (`#f4f4f4`, `#343849`, `#5a5e6e`, `#ececec`, `#d9d9d9`,
+`#bdbdbd`, `#5865f2` dan keluarga blurple Discord), hex warna di luar blok
+`:root` (satu-satunya pengecualian: nilai gambar di `HeroCanvas.tsx`), em dash
+di teks UI, gate berlabel umur atau verifikasi umur palsu, kontrol mati atau
+tautan tanpa tujuan, angka tanpa sumber, gradien permukaan dekoratif,
+glassmorphism, glow, dan bayangan besar.
 
 ## Mobile
 
 Di bawah 720px semua menjadi satu kolom. Grid `auto-fit, minmax(260px, 1fr)`
-sudah runtuh sendiri, tetapi tabel dan baris server harus diperiksa ulang: tidak
-boleh ada overflow horizontal, teks tidak boleh keluar dari kartu, dan target
-sentuh minimal 44px.
+dan `.music-grid` (media query 820px) runtuh sendiri; target sentuh minimal
+44px (tombol gate 48px tinggi). Belum pernah diperiksa visual di perangkat
+nyata; klaim mobile hanya sampai kode dan media query yang terverifikasi.
 
 ## Status implementasi
 
-Sudah sesuai: palet terang monokrom di seluruh `dashboard/app/` dan
-`dashboard/components/` (layout, globals, halaman masuk, daftar server,
-konfigurasi, musik, ConfigForm, MusicDashboard, envBadge), skala tipografi
-judul besar mono sistem, radius, lebar konten 960px, dan seluruh pasangan warna
-teks lulus AA dengan rasio pada tabel di atas. Tidak ada hex gelap lama
-(`#1e1f22`, `#232428`, `#2f3136`, `#3a3d44`, `#4e5058`, `#5865f2`, `#dbdee1`,
-`#b5bac1`, `#949ba4`) yang tersisa di kode UI.
+Sudah sesuai (Task 0-11 HARMONY-SANTIONI): token `:root` tunggal, empat font
+lokal woff2, Loader, EntryGate, HeroCanvas, LandingGate, landing gelap, interior
+tertokenkan penuh (grep hex palet lama = BERSIH), kunci `gate.*` id+en, dan
+kontras terukur pada tabel di atas.
 
-Aturan lintas komponen tinggal di `dashboard/app/globals.css`: `:focus-visible`
-dengan outline tinta `#343849`, `cursor: pointer` untuk kontrol yang bisa
-ditekan, transisi 120ms, penurunan opasitas saat `disabled`,
-`prefers-reduced-motion`, dan satu media query untuk `.music-grid` di bawah
-820px.
+Belum sesuai / batasan sadar:
 
-Belum sesuai:
-
-- Gaya per komponen masih inline; `globals.css` hanya memuat aturan yang dipakai
-  bersama. Ini pilihan sadar agar perubahan tetap surgical, bukan pekerjaan yang
-  menunggu diselesaikan.
-- Perilaku di bawah 720px bergantung pada `auto-fit` dan satu media query untuk
-  grid musik; belum pernah diperiksa secara visual.
-
-## Cara memakai
-
-1. Baca `AGENTS.md` untuk aturan kerja.
-2. Baca dokumen ini untuk arah: palet, tipografi, dial, dan suara.
-3. Baca `.agents/skills/antislop/SKILL.md` sebagai filter, lalu kerjakan.
-4. Sebelum menyerahkan UI, jalankan Delivery Gate dan laporkan PASS/FAIL per item
-   dengan bukti.
+- Canvas bukan WebGL tiga dimensi referensi. Ganti hanya lewat task terpisah
+  dengan evaluasi dependency sendiri.
+- Flash konten landing sebelum gate tampil (JS menyusul SSR).
+- Aksen script Charles Rosie belum terpakai di judul karena judul satu kunci
+  i18n; token tersedia untuk task teks berikutnya.
+- Perilaku visual mobile dan runtime OAuth/playback end-to-end belum diuji di
+  lingkungan ini (tanpa Docker, Redis, Lavalink lokal).
