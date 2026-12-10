@@ -14,8 +14,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         style={{
           margin: 0,
           fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
-          background: '#1e1f22',
-          color: '#dbdee1',
+          background: '#f4f4f4',
+          color: '#343849',
           lineHeight: 1.5,
         }}
       >

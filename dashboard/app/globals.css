@@ -1,5 +1,5 @@
 :focus-visible {
-  outline: 2px solid #5865f2;
+  outline: 2px solid #343849;
   outline-offset: 2px;
 }
 
@@ -72,10 +72,10 @@ img {
 }
 
 .music-skeleton {
-  background: linear-gradient(90deg, #1e1f22 0%, #2a2d33 50%, #1e1f22 100%);
+  background: linear-gradient(90deg, #ececec 0%, #ffffff 50%, #ececec 100%);
   background-size: 200% 100%;
   animation: music-skeleton-shimmer 1.2s ease-in-out infinite;
-  border: 1px solid #2f3136;
+  border: 1px solid #d9d9d9;
 }
 
 @keyframes music-skeleton-shimmer {

@@ -351,7 +351,16 @@ export function ConfigForm(props: ConfigFormProps) {
 
       <section>
         <h2 style={sectionTitle}>{labels.modules}</h2>
-        <p style={{ color: '#949ba4', fontSize: 14, marginTop: -4 }}>{labels.modulesHint}</p>
+        <p
+          style={{
+            color: '#5a5e6e',
+            fontSize: 12,
+            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+            marginTop: -4,
+          }}
+        >
+          {labels.modulesHint}
+        </p>
         <div style={{ display: 'grid', gap: 8 }}>
           {DASHBOARD_MODULES.map((module) => (
             <label
@@ -361,9 +370,9 @@ export function ConfigForm(props: ConfigFormProps) {
                 alignItems: 'center',
                 gap: 10,
                 padding: '10px 12px',
-                border: `1px solid ${changedKeys.includes(`modules.${module.moduleKey}`) ? '#d9a441' : '#2f3136'}`,
+                border: `1px solid ${changedKeys.includes(`modules.${module.moduleKey}`) ? '#7a4a00' : '#d9d9d9'}`,
                 borderRadius: 8,
-                background: '#232428',
+                background: '#ffffff',
                 cursor: readOnly ? 'not-allowed' : 'pointer',
               }}
             >
@@ -444,7 +453,7 @@ function Field(props: {
   return (
     <div style={{ display: 'grid', gap: 6 }}>
       <label htmlFor={`field-${field.patchKey}`} style={{ fontWeight: 600, fontSize: 14 }}>
-        {labels.fieldLabels[field.patchKey]} {changed ? <span style={{ color: '#d9a441' }}>•</span> : null}
+        {labels.fieldLabels[field.patchKey]} {changed ? <span style={{ color: '#7a4a00' }}>•</span> : null}
       </label>
 
       {isSelect ? (
@@ -511,13 +520,20 @@ function Field(props: {
         />
       ) : null}
 
-      <small id={`field-help-${field.patchKey}`} style={{ color: '#949ba4' }}>
+      <small
+        id={`field-help-${field.patchKey}`}
+        style={{
+          color: '#5a5e6e',
+          fontSize: 12,
+          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+        }}
+      >
         {t(field.helpKey)}
         {field.min !== undefined ? ` (${field.min}–${field.max})` : ''}
         {field.maxLength !== undefined ? ` (≤ ${field.maxLength})` : ''}
       </small>
       {error ? (
-        <small id={`field-error-${field.patchKey}`} role="alert" style={{ color: '#f5c2c7' }}>
+        <small id={`field-error-${field.patchKey}`} role="alert" style={{ color: '#9b1c1c' }}>
           {error}
         </small>
       ) : null}
@@ -542,8 +558,8 @@ function failureLines(payload: SaveResponse, labels: FormLabels): string[] {
 function ResultBox({ tone, title, lines }: { tone: 'ok' | 'bad'; title: string; lines: string[] }) {
   const colors =
     tone === 'ok'
-      ? { bg: '#1f3a2a', fg: '#b6e6c9', border: '#2f6b46' }
-      : { bg: '#3d1d1f', fg: '#f5c2c7', border: '#7a2f34' };
+      ? { bg: '#e6f4ea', fg: '#145c2e', border: '#8fbc9a' }
+      : { bg: '#fdecec', fg: '#9b1c1c', border: '#c97070' };
 
   return (
     <div
@@ -576,9 +592,9 @@ function ConfirmDialog(props: {
       role="dialog"
       aria-modal="true"
       data-testid="confirm-dialog"
-      style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'grid', placeItems: 'center', padding: 20 }}
+      style={{ position: 'fixed', inset: 0, background: 'rgba(52,56,73,0.45)', display: 'grid', placeItems: 'center', padding: 20 }}
     >
-      <div style={{ background: '#232428', border: '1px solid #d9a441', borderRadius: 12, padding: 20, maxWidth: 520 }}>
+      <div style={{ background: '#ffffff', border: '1px solid #7a4a00', borderRadius: 12, padding: 20, maxWidth: 520 }}>
         <h3 style={{ marginTop: 0 }}>{props.title}</h3>
         <ul style={{ paddingLeft: 18 }}>
           {props.lines.map((line) => (
@@ -598,7 +614,13 @@ function ConfirmDialog(props: {
   );
 }
 
-const sectionTitle: CSSProperties = { fontSize: 18, margin: 0, marginBottom: 10 };
+const sectionTitle: CSSProperties = {
+  fontSize: 20,
+  margin: 0,
+  marginBottom: 10,
+  letterSpacing: '-0.015em',
+  fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+};
 
 const gridStyle: CSSProperties = {
   display: 'grid',
@@ -607,9 +629,9 @@ const gridStyle: CSSProperties = {
 };
 
 const inputStyle: CSSProperties = {
-  background: '#1e1f22',
-  color: '#dbdee1',
-  border: '1px solid #3a3d44',
+  background: '#ececec',
+  color: '#343849',
+  border: '1px solid #bdbdbd',
   borderRadius: 8,
   padding: '8px 10px',
   font: 'inherit',
@@ -617,7 +639,7 @@ const inputStyle: CSSProperties = {
 };
 
 const primaryButton: CSSProperties = {
-  background: '#5865f2',
+  background: '#343849',
   color: '#fff',
   border: 'none',
   borderRadius: 8,
@@ -628,9 +650,9 @@ const primaryButton: CSSProperties = {
 };
 
 const secondaryButton: CSSProperties = {
-  background: '#4e5058',
-  color: '#f2f3f5',
-  border: 'none',
+  background: '#ececec',
+  color: '#343849',
+  border: '1px solid #bdbdbd',
   borderRadius: 8,
   padding: '10px 14px',
   font: 'inherit',

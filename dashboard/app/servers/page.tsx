@@ -48,8 +48,28 @@ export default async function ServersPage() {
         }}
       >
         <div>
-          <h1 style={{ fontSize: 24, marginBottom: 4 }}>{t('guilds.title')}</h1>
-          <p style={{ color: '#b5bac1', margin: 0 }}>{t('guilds.subtitle')}</p>
+          <h1
+            style={{
+              fontSize: 36,
+              lineHeight: 1.08,
+              letterSpacing: '-0.02em',
+              fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+              marginTop: 16,
+              marginBottom: 4,
+            }}
+          >
+            {t('guilds.title')}
+          </h1>
+          <p
+            style={{
+              color: '#5a5e6e',
+              margin: 0,
+              fontSize: 13,
+              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+            }}
+          >
+            {t('guilds.subtitle')}
+          </p>
         </div>
         <form action="/api/auth/logout" method="post">
           <button type="submit" style={buttonStyle}>
@@ -76,9 +96,9 @@ export default async function ServersPage() {
                 alignItems: 'center',
                 gap: 12,
                 padding: '12px 14px',
-                border: '1px solid #2f3136',
+                border: '1px solid #d9d9d9',
                 borderRadius: 10,
-                background: '#232428',
+                background: '#ffffff',
               }}
             >
               <GuildIcon icon={guild.icon} name={guild.name} />
@@ -108,9 +128,9 @@ export default async function ServersPage() {
 }
 
 const buttonStyle: CSSProperties = {
-  background: '#4e5058',
-  color: '#f2f3f5',
-  border: 'none',
+  background: '#ececec',
+  color: '#343849',
+  border: '1px solid #bdbdbd',
   borderRadius: 8,
   padding: '8px 14px',
   font: 'inherit',
@@ -126,7 +146,7 @@ function GuildIcon({ icon, name }: { icon: string | null; name: string }) {
           width: 32,
           height: 32,
           borderRadius: '50%',
-          background: '#4e5058',
+          background: '#ececec',
           display: 'grid',
           placeItems: 'center',
           fontSize: 14,
@@ -155,9 +175,9 @@ function GuildIcon({ icon, name }: { icon: string | null; name: string }) {
 
 function Badge({ tone, children }: { tone: 'ok' | 'warn' | 'muted'; children: ReactNode }) {
   const colors = {
-    ok: { bg: '#1f3a2a', fg: '#8fe0b0', border: '#2f6b46' },
-    warn: { bg: '#4a3a12', fg: '#f2d59b', border: '#d9a441' },
-    muted: { bg: '#2f3136', fg: '#949ba4', border: '#3a3d44' },
+    ok: { bg: '#e6f4ea', fg: '#145c2e', border: '#8fbc9a' },
+    warn: { bg: '#fff4e0', fg: '#7a4a00', border: '#7a4a00' },
+    muted: { bg: '#ececec', fg: '#5a5e6e', border: '#d9d9d9' },
   }[tone];
 
   return (
@@ -169,6 +189,7 @@ function Badge({ tone, children }: { tone: 'ok' | 'warn' | 'muted'; children: Re
         borderRadius: 999,
         padding: '3px 10px',
         fontSize: 12,
+        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
         whiteSpace: 'nowrap',
       }}
     >
@@ -180,8 +201,8 @@ function Badge({ tone, children }: { tone: 'ok' | 'warn' | 'muted'; children: Re
 function Notice({ tone, children }: { tone: 'warn' | 'info'; children: ReactNode }) {
   const colors =
     tone === 'warn'
-      ? { bg: '#4a3a12', fg: '#f2d59b', border: '#d9a441' }
-      : { bg: '#232428', fg: '#b5bac1', border: '#2f3136' };
+      ? { bg: '#fff4e0', fg: '#7a4a00', border: '#7a4a00' }
+      : { bg: '#ffffff', fg: '#5a5e6e', border: '#d9d9d9' };
 
   return (
     <div

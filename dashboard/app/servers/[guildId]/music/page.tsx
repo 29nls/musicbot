@@ -41,7 +41,7 @@ export default async function MusicPage({ params }: PageProps) {
   if (verdict !== 'allowed') {
     return (
       <main style={{ maxWidth: 620 }}>
-        <Link href="/servers" style={{ color: '#949ba4', fontSize: 14 }}>
+        <Link href="/servers" style={{ color: '#5a5e6e', fontSize: 12, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' }}>
           ← Kembali
         </Link>
         <div role="alert" style={alertStyle}>
@@ -60,11 +60,29 @@ export default async function MusicPage({ params }: PageProps) {
 
   return (
     <main>
-      <Link href={`/servers/${guildId}`} style={{ color: '#949ba4', fontSize: 14 }}>
+      <Link href={`/servers/${guildId}`} style={{ color: '#5a5e6e', fontSize: 12, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' }}>
         ← Kembali
       </Link>
-      <h1 style={{ fontSize: 24, marginBottom: 4 }}>Musik</h1>
-      <p style={{ color: '#b5bac1', marginTop: 0 }}>
+      <h1
+        style={{
+          fontSize: 36,
+          lineHeight: 1.08,
+          letterSpacing: '-0.02em',
+          fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+          marginTop: 16,
+          marginBottom: 4,
+        }}
+      >
+        Musik
+      </h1>
+      <p
+        style={{
+          color: '#5a5e6e',
+          marginTop: 0,
+          fontSize: 13,
+          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+        }}
+      >
         Lihat apa yang sedang diputar, cari lagu, dan kendalikan bot dari sini.
       </p>
 
@@ -75,9 +93,9 @@ export default async function MusicPage({ params }: PageProps) {
 
 const alertStyle: CSSProperties = {
   marginTop: 16,
-  background: '#4a3a12',
-  border: '1px solid #d9a441',
-  color: '#f2d59b',
+  background: '#fff4e0',
+  border: '1px solid #7a4a00',
+  color: '#7a4a00',
   borderRadius: 10,
   padding: '16px 18px',
 };
