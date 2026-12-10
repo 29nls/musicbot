@@ -200,6 +200,8 @@ export interface EnqueueRequest {
  */
 export class MusicService {
   private readonly manager: Shoukaku;
+  /** Client Discord; dipakai untuk lookup shard milik guild saat rejoin voice. */
+  private readonly client: Client;
   /**
    * Antrean dan mode loop per guild, disimpan di store bersama (§9.4).
    *
@@ -237,7 +239,10 @@ export class MusicService {
    * `4006`/`4009` justru saat sedang bermasalah, dan join beruntun hanya
    * menghasilkan siklus yang sama. Nilai `nextAttemptAt` adalah epoch ms.
    */
-  private readonly reconnectAttempts = new Map<string, { channelId: string; attempts: number; nextAttemptAt: number }>();
+  private readonly reconnectAttempts = new Map<
+    string,
+    { channelId: string; attempts: number; shardId: number; nextAttemptAt: number }
+  >();
   /** Timer penyambungan ulang; `undefined` sampai ada guild yang perlu dicoba. */
   private reconnectTimer: ReturnType<typeof setInterval> | undefined;
   /**
@@ -250,6 +255,7 @@ export class MusicService {
   private playerStateTimer: ReturnType<typeof setInterval> | undefined;
 
   constructor(client: Client, private readonly options: MusicServiceOptions) {
+    this.client = client;
     const nodes = options.nodes.length > 0 ? options.nodes : [DEFAULT_NODE];
     this.nodeNames = nodes.map((node) => node.name ?? lavalinkNodeName(node));
 
@@ -368,6 +374,11 @@ export class MusicService {
     // `State.CONNECTED` dari Shoukaku. Konstanta dibaca dari enum runtime
     // supaya tidak bergantung pada nama angka yang tidak didokumentasikan.
     if (connection.state !== Constants.State.CONNECTED) return false;
+    // Channel kosong berarti tidak ada tujuan audio, apa pun state-nya.
+    // Shoukaku menurunkan state saat menerima VOICE_STATE_UPDATE dengan
+    // channel_id null, tetapi close code `4006` bisa datang lebih dulu dan
+    // meninggalkan kombinasi "CONNECTED + channelId null".
+    if (connection.channelId === null) return false;
     if (channelId !== undefined && connection.channelId !== channelId) return false;
 
     return true;
@@ -1241,9 +1252,20 @@ export class MusicService {
       }
 
       if (previousChannelId && code !== undefined && RECOVERABLE_VOICE_CLOSE_CODES.has(code)) {
-        this.scheduleReconnect(guildId, previousChannelId);
+        this.scheduleReconnect(guildId, previousChannelId, 1, this.shardIdFor(guildId));
       }
     });
+  }
+
+  /**
+   * Shard yang menangani guild ini, dari cache Discord.
+   *
+   * `0` adalah nilai yang benar untuk bot satu shard dan nilai yang salah untuk
+   * bot banyak shard. Client disimpan supaya lookup ini tidak perlu menunggu
+   * parameter dari pemanggil.
+   */
+  private shardIdFor(guildId: string): number {
+    return this.client.guilds.cache.get(guildId)?.shardId ?? 0;
   }
 
   /**
@@ -1255,7 +1277,7 @@ export class MusicService {
    * `planStay` tetap bisa menolak kalau admin sudah mematikan mode atau
    * memindahkan channel selama bot terputus.
    */
-  private scheduleReconnect(guildId: string, channelId: string, attempt = 1): void {
+  private scheduleReconnect(guildId: string, channelId: string, attempt = 1, shardId = 0): void {
     // Jeda dihitung dari nomor percobaan, bukan dari isi `reconnectAttempts`:
     // pemanggil menghapus entry sebelum mencoba, jadi membaca peta di sini
     // selalu kosong dan backoff tidak pernah memanjang.
@@ -1265,6 +1287,7 @@ export class MusicService {
     this.reconnectAttempts.set(guildId, {
       channelId,
       attempts,
+      shardId,
       nextAttemptAt: Date.now() + delayMs,
     });
 
@@ -1299,7 +1322,10 @@ export class MusicService {
       }
 
       try {
-        await this.joinStayChannel(guildId, pending.channelId, 0);
+        // Shard harus shard milik guild ini. Angka 0 dulu dipakai apa adanya dan
+        // itu benar hanya untuk bot satu shard: pada `DISCORD_MAX_SHARDS > 1`,
+        // voice packet dikirim lewat shard yang salah dan join gagal diam-diam.
+        await this.joinStayChannel(guildId, pending.channelId, pending.shardId);
         getMetricsRegistry().recordVoiceRejoin();
         getLogger().info({ guildId, channelId: pending.channelId, attempts: pending.attempts }, 'Voice disambung ulang setelah ditutup Discord');
       } catch (error) {
@@ -1307,7 +1333,7 @@ export class MusicService {
           { err: error, guildId, channelId: pending.channelId, attempts: pending.attempts },
           'Penyambungan ulang voice gagal — dicoba lagi dengan jeda lebih panjang',
         );
-        this.scheduleReconnect(guildId, pending.channelId, pending.attempts + 1);
+        this.scheduleReconnect(guildId, pending.channelId, pending.attempts + 1, pending.shardId);
       }
     }
   }

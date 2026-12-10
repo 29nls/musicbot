@@ -25,6 +25,8 @@ function fakeClient(): Client {
     once: () => undefined,
     emit: () => true,
     ws: { ping: 0 },
+    // Dipakai `shardIdFor()` saat rejoin voice.
+    guilds: { cache: new Map<string, { shardId: number }>() },
   } as unknown as Client;
 }
 
@@ -59,7 +61,12 @@ const config = {
   modules: { music: true },
 } as unknown as GuildConfig;
 
-function buildService(): { service: MusicService; manager: ManagerLike; joins: string[] } {
+function buildService(): {
+  service: MusicService;
+  manager: ManagerLike;
+  joins: string[];
+  shards: number[];
+} {
   const nodes: MusicNodeOptions[] = [{ host: 'lava', port: 2333, password: 'rahasia' }];
   const service = new MusicService(fakeClient(), {
     getConfig: async () => config,
@@ -70,12 +77,14 @@ function buildService(): { service: MusicService; manager: ManagerLike; joins: s
 
   const manager = (service as unknown as { manager: ManagerLike }).manager;
   const joins: string[] = [];
+  const shards: number[] = [];
 
   // Lavalink palsu "siap": reconnect otomatis sengaja berdiam selama
   // `isConnected` false, dan tes ini menguji perilaku voice, bukan node.
   (manager as unknown as { getIdealNode: () => unknown }).getIdealNode = () => ({ name: 'lava' });
 
   manager.joinVoiceChannel = async (options) => {
+    shards.push(options.shardId);
     const player = new FakePlayer(options.guildId);
     manager.players.set(options.guildId, player);
     // State CONNECTED (1) sama seperti Shoukaku setelah handshake selesai.
@@ -88,7 +97,13 @@ function buildService(): { service: MusicService; manager: ManagerLike; joins: s
     manager.connections.delete(guildId);
   };
 
-  return { service, manager, joins };
+  return { service, manager, joins, shards };
+}
+
+/** Cache guild minimal supaya `shardIdFor()` bisa menemukan shard guild. */
+function fakeClientGuilds(service: MusicService, guildId: string, shardId: number): void {
+  const client = (service as unknown as { client: { guilds: { cache: Map<string, unknown> } } }).client;
+  client.guilds.cache.set(guildId, { shardId });
 }
 
 describe('voice ditutup Discord', () => {
@@ -189,5 +204,39 @@ describe('voice ditutup Discord', () => {
 
     expect(service.botVoiceChannelId(GUILD)).toBe(CHANNEL);
     expect(service.hasLiveSession(GUILD, CHANNEL)).toBe(false);
+  });
+
+  it('tidak melaporkan sesi hidup kalau channelId sudah null meski state CONNECTED', async () => {
+    const { service, manager } = buildService();
+    await service.joinStayChannel(GUILD, CHANNEL, 0);
+
+    // Shoukaku menurunkan state saat menerima VOICE_STATE_UPDATE dengan
+    // channel_id null, tetapi close code 4006 bisa datang lebih dulu. Kombinasi
+    // "state masih CONNECTED, channelId sudah null" tidak boleh dianggap sesi
+    // hidup: tidak ada channel tujuan untuk memutar audio.
+    manager.connections.set(GUILD, { channelId: null, state: 1 });
+
+    expect(service.botVoiceChannelId(GUILD)).toBeNull();
+    expect(service.hasLiveSession(GUILD)).toBe(false);
+    expect(service.hasLiveSession(GUILD, CHANNEL)).toBe(false);
+  });
+
+  it('rejoin memakai shard milik guild, bukan shard 0', async () => {
+    const { service, manager, joins, shards } = buildService();
+    // Guild di shard 3: bot banyak shard, dan rejoin yang mengirim packet ke
+    // shard 0 akan gagal diam-diam.
+    fakeClientGuilds(service, GUILD, 3);
+
+    await service.joinStayChannel(GUILD, CHANNEL, 3);
+    expect(shards).toEqual([3]);
+
+    const player = manager.players.get(GUILD) as FakePlayer;
+    player.emit('closed', { code: 4006, reason: 'Session is no longer valid' });
+    await vi.advanceTimersByTimeAsync(10);
+    await vi.advanceTimersByTimeAsync(2_500);
+
+    expect(joins).toHaveLength(2);
+    // Percobaan rejoin harus memakai shard 3 lagi, bukan 0.
+    expect(shards).toEqual([3, 3]);
   });
 });

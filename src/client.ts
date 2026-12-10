@@ -1,8 +1,9 @@
-import { Client, Collection, GatewayIntentBits, Partials } from 'discord.js';
+import { Client, Collection, GatewayIntentBits, Partials, type ClientOptions } from 'discord.js';
 import { getEnv } from './config/env.js';
 import { parseShardList, resolveShardPlan } from './config/sharding.js';
 import { getLogger } from './modules/logger/index.js';
 import type { BotCommand } from './types/command.js';
+import { fetchWithDnsRetry } from './utils/net.js';
 
 /**
  * Intent yang selalu diminta bot, apa pun modenya.
@@ -60,6 +61,20 @@ export class BotClient extends Client {
     const env = getEnv();
     const minimal = env.BOT_INTENTS_MINIMAL;
 
+    // `@discordjs/rest` hanya meretry AbortError dan ECONNRESET; `EAI_AGAIN`
+    // tidak. Satu lookup DNS yang hilang karena itu langsung menjadi kegagalan
+    // perintah (deferReply melewati 3 detik, lalu 10062). Retry di sini menutup
+    // jalur itu untuk semua panggilan REST bot.
+    //
+    // Objek ini sengaja diberi tipe `Partial<RESTOptions>` secara eksplisit:
+    // discord.js memakai `RequestInit`/`ResponseLike` dari undici, sedangkan
+    // helper memakai tipe DOM. Bentuk runtime-nya sama (`fetch` Node
+    // mengembalikan `Response`), jadi satu cast di sini lebih jujur daripada
+    // memaksa helper memakai tipe internal undici.
+    const restOptions = {
+      makeRequest: (url: string, init: RequestInit) => fetchWithDnsRetry(url, init),
+    } as unknown as ClientOptions['rest'];
+
     // Sharding (PRD §5.3). Proses ini hanya menyambungkan shard miliknya,
     // bukan semuanya: `shards: 4` tanpa daftar akan membuat setiap guild
     // terhubung dua kali begitu dua proses dijalankan. `resolveShardPlan`
@@ -77,6 +92,14 @@ export class BotClient extends Client {
       // Anti mass-mention: bot tidak akan pernah ping @everyone/@here secara tidak sengaja.
       allowedMentions: { parse: ['users'], repliedUser: false },
       waitGuildTimeout: 15_000,
+      // `@discordjs/rest` hanya meretry AbortError dan ECONNRESET; `EAI_AGAIN`
+      // tidak. Satu lookup DNS yang hilang karena itu langsung menjadi
+      // kegagalan perintah (deferReply melewati 3 detik, lalu 10062). Retry di
+      // sini menutup jalur itu untuk semua panggilan REST bot.
+      //
+      // Cast tipe hanya karena `@discordjs/rest` memakai `RequestInit` dari
+      // undici sementara helper ini memakai tipe DOM; bentuk runtime-nya sama.
+      rest: restOptions,
     });
 
     if (minimal) {

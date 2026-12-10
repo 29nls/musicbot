@@ -60,3 +60,6 @@ apikey.txt
 !.agents/agents/**
 # MCP server proyek: alamat saja, tanpa token (OAuth saat dipakai)
 !.agents/mcp.json
+
+# State runtime grill-me (lokal, bukan bagian source)
+state/

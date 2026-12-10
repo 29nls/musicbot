@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { fetchWithDnsRetry } from '@bot/utils/net.js';
 import type { GuildResponse, MemberResponse, PermissionDeps } from './permissions.js';
 
 /**
@@ -39,36 +40,6 @@ export interface DiscordRequestOptions {
   body?: unknown;
   /** Batas waktu; Discord yang tidak menjawab tidak boleh menahan halaman. */
   timeoutMs?: number;
-}
-
-/**
- * Satu percobaan ulang untuk kegagalan DNS sementara.
- *
- * Dashboard adalah proses Next.js terpisah dan tidak bisa mengimpor `src/utils/net.ts`
- * tanpa menarik seluruh pohon bot; aturannya sendiri hanya beberapa baris, jadi
- * disalin apa adanya di sini. Batasnya sama: satu percobaan, bukan tak terbatas.
- */
-async function fetchWithDnsRetry(input: string, init: RequestInit): Promise<Response> {
-  try {
-    return await fetch(input, init);
-  } catch (error) {
-    const code = (() => {
-      let current: unknown = error;
-      for (let depth = 0; depth < 4 && current; depth += 1) {
-        const candidate = current as { code?: unknown; cause?: unknown };
-        if (typeof candidate.code === 'string') return candidate.code;
-        current = candidate.cause;
-      }
-      return null;
-    })();
-
-    const transient =
-      code !== null && ['EAI_AGAIN', 'ENOTFOUND', 'ETIMEOUT', 'EAI_FAIL', 'ECONNRESET'].includes(code);
-    if (!transient) throw error;
-
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    return fetch(input, init);
-  }
 }
 
 /**
