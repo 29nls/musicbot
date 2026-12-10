@@ -117,14 +117,29 @@ empty. DNS retry adds at most 200 ms on a failed lookup.
 - The dashboard changes need a rebuild/restart to take effect.
 - Resolver redundancy remains an operator task.
 
+## DEPLOY (2026-12-09, operator-authorized)
+
+- Rebuilt `harmony-bot:local` and `harmony-dashboard:local` from `c106610`; both recreated and report
+  `healthy`.
+- `docker compose exec bot node -e "…MusicService.prototype"` -> `hasLiveSession` present, so the
+  running image is the patched one.
+- `/ready` inside the container: gateway/lavalink/database ok; `voice.closed=0`, `voice.rejoined=0`,
+  `playerContention=0`.
+- `/metrics` exposes `harmony_voice_closed_total`, `harmony_voice_rejoined_total`,
+  `harmony_player_contention_total` and the `harmony_fleet_*` variants.
+- Old images and build cache pruned after the swap: 2.2 GB images + 4.9 GB cache reclaimed, host disk
+  back to 69% used.
+
 ## BLOCKERS
 
-- Deploy/restart: operator-only per the standing constraint.
-- Real `4006` reproduction: needs a live voice session.
+- Real `4006` reproduction: needs a live voice session; the automated rejoin has not yet been
+  exercised against Discord.
 
 ## RECOMMENDATION
 
-1. Operator applies `chown -R flowpa:flowpa /home/flowpa/musicbot/dist` if a root-owned build output
-   reappears, then rebuilds and restarts bot + dashboard in one maintenance window.
-2. Watch `harmony_voice_closed_total` vs `harmony_voice_rejoined_total` for 48 h after deploy.
-3. Schedule `HARMONY-044` (Docker DNS) separately; it is infrastructure, not this patch.
+1. Watch `harmony_voice_closed_total` vs `harmony_voice_rejoined_total` for 48 h. A rising
+   `closed` with a flat `rejoined` means the backoff path is not completing; grab `docker compose
+   logs bot | grep -E "voice|4006|4014"` with timestamps.
+2. `HARMONY-044` is done as a compose-level `dns:` change (`3eab5cc`). No daemon restart was needed;
+   only the two services were recreated.
+3. `dist/` is writable by `flowpa` again; the earlier `chown` blocker is gone.

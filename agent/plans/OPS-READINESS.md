@@ -62,7 +62,7 @@ memakai `absent()` atau `unless` agar "belum pernah diukur" tidak dianggap
 
 ## 5. Redis
 
-- [ ] `redis-cli ping` → `PONG`.
+- [x] `redis-cli ping` → `PONG` (terverifikasi 2026-12-08 lewat probe langsung).
 - [ ] `CONFIG GET maxmemory` dan `CONFIG GET maxmemory-policy`: `maxmemory=0`
       berarti tanpa batas; putuskan batas dan kebijakan eviction sebelum
       trafik naik. Jangan memakai `allkeys-lru` untuk lease/queue tanpa
@@ -88,9 +88,19 @@ memakai `absent()` atau `unless` agar "belum pernah diukur" tidak dianggap
 - [ ] Kalau status tidak muncul, cek izin bot di channel dan rate limit REST;
       jangan mengulang PUT per tick posisi.
 
-## 8. Batas yang masih terbuka
+## 8. Status deploy 2026-12-09
 
-- Redis multi-proses belum diuji end-to-end di mesin ini (Redis mati, Docker
-  tidak bisa diakses sebagai `flowpa`).
-- Versi Lavalink container belum dibaca dari `/v4/info`.
-- Tidak ada deploy/restart yang dijalankan oleh checklist ini.
+- Bot dan dashboard di-rebuild dari `c106610` dan sudah berjalan (`healthy`).
+- `/ready` melaporkan `voice.closed=0`, `voice.rejoined=0`, `playerContention=0`; metrik
+  `harmony_voice_closed_total` dan `harmony_fleet_*` sudah muncul di `/metrics`.
+- `dns: [1.1.1.1, 9.9.9.9]` aktif di kedua container; `ExtServers` terbaca dua alamat dan nama
+  service compose (`redis`, `lavalink`, `postgres`) tetap resolve.
+- Image lama dan build cache dipangkas: 2.2 GB image + 4.9 GB cache dibebaskan, disk kembali 69%.
+
+## 9. Batas yang masih terbuka
+
+- Redis multi-proses belum diuji end-to-end: Redis hidup, tetapi dua proses Harmony
+  yang berbagi satu Redis belum pernah dijalankan bersamaan.
+- Rejoin voice otomatis belum pernah memulihkan `4006` nyata; baru terbukti unit test
+  dan baru aktif sejak deploy 2026-12-09.
+- Uji tulis dashboard saat Redis mati belum dilakukan (butuh jeda Redis sementara).

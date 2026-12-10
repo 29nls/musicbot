@@ -20,11 +20,11 @@ BLOCKED, REVIEW, QA, DONE, REJECTED.
 | HARMONY-041 | harmony-dashboard-engineer | R-01 dashboard one-retry error contract (F-02b) | READY | agent/harmony-dashboard-engineer/HARMONY-041 | agent/reports/HARMONY-041.md |
 | HARMONY-042 | harmony-database-engineer | R-02 harmony_test DB + loud-failure guard (F-01) | READY | agent/harmony-database-engineer/HARMONY-042 | agent/reports/HARMONY-042.md |
 | HARMONY-043 | harmony-devops-engineer | R-03 safe disk reclaim ~4.7G (F-03) | READY | n/a | agent/reports/HARMONY-043.md |
-| HARMONY-044 | harmony-devops-engineer | R-04 Docker --dns change (F-02a) — needs window | BLOCKED | n/a | agent/reports/HARMONY-044.md |
+| HARMONY-044 | harmony-devops-engineer | R-04 two DNS upstreams via compose `dns:` (F-02a) | DONE | fix/ci-lint-config | `docker-compose.yml` + `3eab5cc` |
 | HARMONY-045 | harmony-devops-engineer | R-05 log rotation + retention | READY | n/a | agent/reports/HARMONY-045.md |
 | HARMONY-046 | harmony-documentation-engineer | R-06 withdraw F-04 from audit report | READY | n/a | agent/reports/HARMONY-046.md |
 | HARMONY-047 | harmony-security-engineer | R-07 docker-socket-proxy design + staged deploy | BLOCKED | n/a | agent/reports/HARMONY-047.md |
-| HARMONY-AUDIT-MUSIC-001 | harmony-orchestrator | Voice close 4006, lease race, 10062 cascade, DNS retry | QA | fix/ci-lint-config | agent/reports/HARMONY-AUDIT-MUSIC-001.md |
+| HARMONY-AUDIT-MUSIC-001 | harmony-orchestrator | Voice close 4006, lease race, 10062 cascade, DNS retry | DONE (deployed 2026-12-09) | fix/ci-lint-config | agent/reports/HARMONY-AUDIT-MUSIC-001.md |
 
 ## How to update
 
