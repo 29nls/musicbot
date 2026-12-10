@@ -46,6 +46,13 @@ services:
     restart: always
     env_file:
       - .env
+    # Dua upstream DNS, bukan satu. Docker tetap memakai 127.0.0.11 untuk nama
+    # service compose; `dns:` hanya mengisi ExtServers-nya. Satu resolver lossy
+    # (lihat HARMONY-012) membuat setiap lookup nama dingin bisa gagal dengan
+    # EAI_AGAIN, dan bot menerjemahkannya jadi kegagalan perintah.
+    dns:
+      - 1.1.1.1
+      - 9.9.9.9
     environment:
       NODE_ENV: production
       # Hostname diganti ke nama service supaya bot bisa menemukan container
@@ -97,6 +104,11 @@ services:
     restart: always
     env_file:
       - .env
+    # Alasan sama dengan service bot: dua upstream supaya satu resolver yang
+    # menjatuhkan paket tidak membuat OAuth callback gagal.
+    dns:
+      - 1.1.1.1
+      - 9.9.9.9
     environment:
       NODE_ENV: production
       # Hostname service, supaya dashboard menemukan Postgres dan Redis.
