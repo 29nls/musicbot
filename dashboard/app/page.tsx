@@ -4,8 +4,6 @@ import { toLocale } from '@bot/modules/i18n/types.js';
 import { dashboardTranslator, type DashboardMessageKey } from '@/lib/messages.js';
 import { readSessionOrDev } from '@/lib/sessionRoute.js';
 import { EnvBadge } from '@/components/envBadge.js';
-import { LandingGate } from '@/components/LandingGate.js';
-import { HeroCanvas } from '@/components/HeroCanvas.js';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = { title: 'Harmony | Dashboard' };
@@ -34,84 +32,48 @@ export default async function Home({
   const t = dashboardTranslator(toLocale('id'));
   const reasonKey = params.error ? (PUBLIC_REASONS[params.error] ?? 'login.failed') : null;
 
-  const content = (
-    <main
-      style={{
-        position: 'relative',
-        overflow: 'hidden',
-        maxWidth: 560,
-        margin: '48px auto',
-        padding: '40px 28px 48px',
-        background: 'var(--stage)',
-        color: 'var(--paper)',
-      }}
-    >
-      <HeroCanvas />
-      <div style={{ position: 'relative' }}>
-        <h1
-          style={{
-            fontSize: 'clamp(40px, 8vw, 88px)',
-            lineHeight: 1.02,
-            letterSpacing: '-0.01em',
-            fontFamily: 'var(--font-display)',
-            marginTop: 0,
-            marginBottom: 12,
-          }}
-        >
-          {t('login.title')}
-        </h1>
-        <p style={{ color: 'var(--muted-on-dark)', marginTop: 0, fontSize: 16, maxWidth: 480 }}>
-          {t('login.subtitle')}
-        </p>
-
-        {reasonKey ? (
-          <p
-            role="alert"
-            style={{
-              background: 'var(--bad-bg)',
-              border: '1px solid var(--bad-fg)',
-              borderRadius: 0,
-              padding: '10px 12px',
-              color: 'var(--bad-fg)',
-            }}
-          >
-            {t(reasonKey)}
-          </p>
-        ) : null}
-
-        <Link
-          href="/api/auth/login"
-          className="cta-login"
-          style={{
-            display: 'inline-block',
-            marginTop: 16,
-            background: 'transparent',
-            color: 'var(--paper)',
-            border: '3px solid var(--paper)',
-            padding: '14px 28px',
-            borderRadius: 0,
-            textDecoration: 'none',
-            fontWeight: 600,
-          }}
-        >
+  // Landing publik pola header tamu + kartu login referensi (linkedin.com):
+  // wordmark teks sendiri, bukan aset logo referensi. Kedua tautan login
+  // berfungsi nyata ke /api/auth/login (header + CTA kartu), bukan kontrol mati.
+  return (
+    <main>
+      <header className="guest-header">
+        <span style={{ fontWeight: 700, fontSize: 20, color: 'var(--accent)' }}>Harmony</span>
+        <Link href="/api/auth/login" className="btn-pill-outline">
           {t('login.cta')}
         </Link>
-
-        <p
-          style={{
-            color: 'var(--muted-on-dark)',
-            fontSize: 12,
-            fontFamily: 'var(--font-mono)',
-            marginTop: 28,
-            maxWidth: 480,
-          }}
-        >
-          {t('login.consentNote')}
-        </p>
-        <EnvBadge />
+      </header>
+      <div style={{ maxWidth: 480, margin: '48px auto', padding: '0 20px' }}>
+        <div className="login-card">
+          <h1 style={{ fontSize: 32, lineHeight: 1.25, marginTop: 0, marginBottom: 12 }}>{t('login.title')}</h1>
+          <p style={{ color: 'var(--muted)', marginTop: 0, fontSize: 16 }}>{t('login.subtitle')}</p>
+          {reasonKey ? (
+            <p
+              role="alert"
+              style={{
+                background: 'var(--bad-bg)',
+                border: '1px solid var(--bad-line)',
+                borderRadius: 'var(--radius-card)',
+                padding: '10px 12px',
+                color: 'var(--bad-fg)',
+              }}
+            >
+              {t(reasonKey)}
+            </p>
+          ) : null}
+          <Link
+            href="/api/auth/login"
+            className="btn-pill-primary"
+            style={{ display: 'block', textAlign: 'center', marginTop: 20 }}
+          >
+            {t('login.cta')}
+          </Link>
+          <p style={{ color: 'var(--muted)', fontSize: 12, marginTop: 20, fontFamily: 'var(--font-mono)' }}>
+            {t('login.consentNote')}
+          </p>
+          <EnvBadge />
+        </div>
       </div>
     </main>
   );
-
-  return <LandingGate>{content}</LandingGate>;
 }

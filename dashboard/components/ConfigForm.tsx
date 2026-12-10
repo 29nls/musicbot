@@ -372,7 +372,7 @@ export function ConfigForm(props: ConfigFormProps) {
                 padding: '10px 12px',
                 border: `1px solid ${changedKeys.includes(`modules.${module.moduleKey}`) ? 'var(--warn-fg)' : 'var(--line)'}`,
                 borderRadius: 8,
-                background: 'var(--paper)',
+                background: 'var(--surface)',
                 cursor: readOnly ? 'not-allowed' : 'pointer',
               }}
             >
@@ -592,9 +592,9 @@ function ConfirmDialog(props: {
       role="dialog"
       aria-modal="true"
       data-testid="confirm-dialog"
-      style={{ position: 'fixed', inset: 0, background: 'rgba(52,56,73,0.45)', display: 'grid', placeItems: 'center', padding: 20 }}
+      style={{ position: 'fixed', inset: 0, background: 'rgba(24, 24, 23, 0.45)', display: 'grid', placeItems: 'center', padding: 20 }}
     >
-      <div style={{ background: 'var(--paper)', border: '1px solid var(--warn-fg)', borderRadius: 12, padding: 20, maxWidth: 520 }}>
+      <div style={{ background: 'var(--surface)', border: '1px solid var(--warn-fg)', borderRadius: 'var(--radius-card)', padding: 20, maxWidth: 520 }}>
         <h3 style={{ marginTop: 0 }}>{props.title}</h3>
         <ul style={{ paddingLeft: 18 }}>
           {props.lines.map((line) => (
@@ -619,7 +619,7 @@ const sectionTitle: CSSProperties = {
   margin: 0,
   marginBottom: 10,
   letterSpacing: '-0.015em',
-  fontFamily: 'var(--font-display)',
+  fontFamily: 'var(--font-sans)',
 };
 
 const gridStyle: CSSProperties = {
@@ -631,7 +631,7 @@ const gridStyle: CSSProperties = {
 const inputStyle: CSSProperties = {
   background: 'var(--surface)',
   color: 'var(--ink)',
-  border: '1px solid var(--line-strong)',
+  border: '1px solid var(--line)',
   borderRadius: 8,
   padding: '8px 10px',
   font: 'inherit',
@@ -642,8 +642,8 @@ const primaryButton: CSSProperties = {
   background: 'var(--accent)',
   color: 'var(--accent-ink)',
   border: 'none',
-  borderRadius: 8,
-  padding: '10px 18px',
+  borderRadius: 'var(--radius-pill)',
+  padding: '10px 24px',
   font: 'inherit',
   fontWeight: 600,
   cursor: 'pointer',
@@ -652,9 +652,9 @@ const primaryButton: CSSProperties = {
 const secondaryButton: CSSProperties = {
   background: 'var(--surface)',
   color: 'var(--ink)',
-  border: '1px solid var(--line-strong)',
-  borderRadius: 8,
-  padding: '10px 14px',
+  border: '1px solid var(--line)',
+  borderRadius: 'var(--radius-pill)',
+  padding: '10px 16px',
   font: 'inherit',
   cursor: 'pointer',
 };

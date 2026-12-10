@@ -51,31 +51,31 @@ type Notice = { tone: 'ok' | 'warn' | 'error'; text: string };
 
 const POLL_MS = 2500;
 const CARD: CSSProperties = {
-  background: 'var(--paper)',
+  background: 'var(--surface)',
   border: '1px solid var(--line)',
-  borderRadius: 12,
+  borderRadius: 'var(--radius-card)',
   padding: '14px 16px',
 };
 const BUTTON: CSSProperties = {
   background: 'var(--surface)',
   color: 'var(--ink)',
-  border: '1px solid var(--line-strong)',
-  borderRadius: 8,
-  padding: '8px 12px',
+  border: '1px solid var(--line)',
+  borderRadius: 'var(--radius-pill)',
+  padding: '8px 16px',
   font: 'inherit',
   cursor: 'pointer',
 };
 const MOVE_BUTTON: CSSProperties = {
   ...BUTTON,
-  background: 'var(--paper)',
-  border: '1px solid var(--line-strong)',
+  background: 'var(--surface)',
+  border: '1px solid var(--line)',
   padding: '8px 10px',
 };
 const PRIMARY: CSSProperties = { ...BUTTON, background: 'var(--accent)', color: 'var(--accent-ink)', fontWeight: 600 };
 const INPUT: CSSProperties = {
   background: 'var(--surface)',
   color: 'var(--ink)',
-  border: '1px solid var(--line-strong)',
+  border: '1px solid var(--line)',
   borderRadius: 8,
   padding: '8px 10px',
   font: 'inherit',
@@ -728,7 +728,7 @@ export function MusicDashboard({ guildId }: { guildId: string }) {
                       alt=""
                       width={128}
                       height={128}
-                      style={{ borderRadius: 12, objectFit: 'cover', background: 'var(--surface)', boxShadow: '0 8px 24px rgba(52,56,73,0.18)' }}
+                      style={{ borderRadius: 'var(--radius-card)', objectFit: 'cover', background: 'var(--bg)', boxShadow: '0 0 0 1px var(--card-ring)' }}
                     />
                   ) : (
                     <div aria-hidden style={{ ...artworkPlaceholder, width: 128, height: 128, borderRadius: 12 }} />
@@ -745,7 +745,7 @@ export function MusicDashboard({ guildId }: { guildId: string }) {
                       Loop {player?.loopMode ?? 'off'}
                     </div>
                     <div
-                      style={{ marginTop: 12, height: 10, background: 'var(--surface)', borderRadius: 5, overflow: 'hidden' }}
+                      style={{ marginTop: 12, height: 10, background: 'var(--bg)', borderRadius: 5, overflow: 'hidden' }}
                       role="progressbar"
                       aria-valuemin={0}
                       aria-valuemax={current.isStream ? undefined : current.durationMs}
@@ -894,7 +894,7 @@ export function MusicDashboard({ guildId }: { guildId: string }) {
                       style={{
                         ...BUTTON,
                         background: source === item ? 'var(--ink)' : 'var(--line)',
-                        color: source === item ? 'var(--paper)' : 'var(--ink)',
+                        color: source === item ? 'var(--accent-ink)' : 'var(--ink)',
                         fontWeight: source === item ? 600 : 400,
                       }}
                     >
@@ -1327,7 +1327,7 @@ const headingStyle: CSSProperties = {
   margin: 0,
   marginBottom: 8,
   letterSpacing: '-0.015em',
-  fontFamily: 'var(--font-display)',
+  fontFamily: 'var(--font-sans)',
 };
 const mutedText: CSSProperties = { color: 'var(--muted)', fontSize: 14, marginTop: 8 };
 const trackRowStyle: CSSProperties = { display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' };

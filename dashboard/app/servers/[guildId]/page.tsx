@@ -140,7 +140,7 @@ export default async function ConfigPage({ params }: PageProps) {
           fontSize: 36,
           lineHeight: 1.08,
           letterSpacing: '-0.02em',
-          fontFamily: 'var(--font-display)',
+          fontFamily: 'var(--font-sans)',
           marginTop: 16,
           marginBottom: 4,
         }}

@@ -79,18 +79,6 @@ img {
   max-width: 100%;
 }
 
-.entry-gate__action:hover,
-.entry-gate__action:focus-visible {
-  color: var(--accent);
-  border-color: var(--accent);
-}
-
-.cta-login:hover,
-.cta-login:focus-visible {
-  color: var(--accent);
-  border-color: var(--accent);
-}
-
 .guest-header {
   display: flex;
   align-items: center;
