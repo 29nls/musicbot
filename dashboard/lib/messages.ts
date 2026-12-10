@@ -37,6 +37,16 @@ const idMessages = {
   'login.failed': 'Gagal masuk. Silakan coba lagi.',
   'login.staleState': 'Sesi login sudah kedaluwarsa. Silakan ulangi dari awal.',
 
+  // ── Gerbang masuk landing ──────────────────────────────────────────────────
+  'gate.headingTop': 'SELAMAT DATANG',
+  'gate.headingBottom': 'DI HARMONY',
+  'gate.enter': 'Masuk',
+  'gate.exit': 'Keluar',
+  'gate.deniedTitle': 'Belum masuk',
+  'gate.deniedBody': 'Anda memilih untuk tidak masuk. Dashboard tetap bisa dibuka kapan saja dari tautan masuk di bawah ini.',
+  'gate.deniedBack': 'Kembali',
+  'gate.loading': 'Memuat dashboard',
+
   // ── Daftar server ──────────────────────────────────────────────────────────
   'guilds.title': 'Pilih server',
   'guilds.subtitle': 'Hanya server yang bisa diubah dari sini yang ditampilkan.',
@@ -154,6 +164,15 @@ const enMessages: Record<DashboardMessageKey, string> = {
     'The dashboard only asks permission to know who you are and which servers you are in. Manage Server is still read straight from Discord every time you save.',
   'login.failed': 'Sign-in failed. Please try again.',
   'login.staleState': 'This sign-in link has expired. Please start over.',
+
+  'gate.headingTop': 'WELCOME',
+  'gate.headingBottom': 'TO HARMONY',
+  'gate.enter': 'Enter',
+  'gate.exit': 'Stay out',
+  'gate.deniedTitle': 'Not entered',
+  'gate.deniedBody': 'You chose not to enter. The dashboard can still be opened any time from the sign-in link below.',
+  'gate.deniedBack': 'Back',
+  'gate.loading': 'Loading dashboard',
 
   'guilds.title': 'Choose a server',
   'guilds.subtitle': 'Only servers you can actually change are listed here.',
