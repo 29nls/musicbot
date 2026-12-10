@@ -1,5 +1,34 @@
+:root {
+  /* Palet Santioni, terukur dari santionispirits.com (Task 1): body #1d1d1d,
+     tinta #121212, aksen #c82924, krem ground scene #f3f1e9. */
+  --stage: #1d1d1d;
+  --stage-2: #1d1d1d;
+  --ink: #121212;
+  --paper: #ffffff;
+  --surface: #f3f1e9;
+  --accent: #c82924;
+  --accent-ink: #ffffff;
+  --line: #d8d2c4;
+  --line-strong: #b9b09c;
+  --muted: #5c554b;
+  --muted-on-dark: rgba(255, 255, 255, 0.72);
+  --line-on-dark: rgba(255, 255, 255, 0.24);
+  --ok-bg: #e6f4ea;
+  --ok-fg: #145c2e;
+  --ok-line: #8fbc9a;
+  --warn-bg: #fff4e0;
+  --warn-fg: #7a4a00;
+  --bad-bg: #fdecec;
+  --bad-fg: #9b1c1c;
+  --bad-line: #c97070;
+  --font-display: var(--font-pp-display), system-ui, sans-serif;
+  --font-body: var(--font-gt-era), system-ui, sans-serif;
+  --font-script: var(--font-charles), cursive;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
 :focus-visible {
-  outline: 2px solid #343849;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -51,6 +80,18 @@ img {
   max-width: 100%;
 }
 
+.entry-gate__action:hover,
+.entry-gate__action:focus-visible {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.cta-login:hover,
+.cta-login:focus-visible {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
 .music-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
@@ -72,10 +113,10 @@ img {
 }
 
 .music-skeleton {
-  background: linear-gradient(90deg, #ececec 0%, #ffffff 50%, #ececec 100%);
+  background: linear-gradient(90deg, var(--surface) 0%, var(--paper) 50%, var(--surface) 100%);
   background-size: 200% 100%;
   animation: music-skeleton-shimmer 1.2s ease-in-out infinite;
-  border: 1px solid #d9d9d9;
+  border: 1px solid var(--line);
 }
 
 @keyframes music-skeleton-shimmer {
