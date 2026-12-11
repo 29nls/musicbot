@@ -130,7 +130,7 @@ export default async function ConfigPage({ params }: PageProps) {
             {t('config.subtitle')} {t('config.localeLabel')}: {LOCALE_LABELS[locale]}.
           </p>
         </div>
-        <Link href={`/servers/${guildId}/music`} className="btn-pill-primary">
+        <Link href={`/servers/${guildId}/music`} className="btn-ghost">
           Buka panel musik
         </Link>
       </header>

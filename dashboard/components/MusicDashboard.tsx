@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { CSSProperties, FormEvent, ReactNode } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { formatDuration, interpolatePosition, type MusicStateResponse } from '@/lib/musicState.js';
 
 interface DashboardTrack {
@@ -50,49 +50,6 @@ type Source = 'youtube' | 'spotify' | 'soundcloud';
 type Notice = { tone: 'ok' | 'warn' | 'error'; text: string };
 
 const POLL_MS = 2500;
-const CARD: CSSProperties = {
-  background: 'var(--surface)',
-  border: '1px solid var(--line)',
-  borderRadius: 'var(--radius-card)',
-  padding: '14px 16px',
-};
-const BUTTON: CSSProperties = {
-  background: 'var(--surface)',
-  color: 'var(--ink)',
-  border: '1px solid var(--line)',
-  borderRadius: 'var(--radius-pill)',
-  padding: '8px 16px',
-  font: 'inherit',
-  cursor: 'pointer',
-};
-const MOVE_BUTTON: CSSProperties = {
-  ...BUTTON,
-  background: 'var(--surface)',
-  border: '1px solid var(--line)',
-  padding: '8px 10px',
-};
-const PRIMARY: CSSProperties = { ...BUTTON, background: 'var(--accent)', color: 'var(--accent-ink)', fontWeight: 600 };
-const INPUT: CSSProperties = {
-  background: 'var(--surface)',
-  color: 'var(--ink)',
-  border: '1px solid var(--line)',
-  borderRadius: 8,
-  padding: '8px 10px',
-  font: 'inherit',
-  width: '100%',
-  boxSizing: 'border-box',
-};
-const LABEL: CSSProperties = {
-  display: 'block',
-  fontSize: 12,
-  color: 'var(--muted)',
-  marginBottom: 4,
-  fontFamily: 'var(--font-mono)',
-};
-const MONO_META: CSSProperties = {
-  color: 'var(--muted)',
-  fontFamily: 'var(--font-mono)',
-};
 
 async function readJson<T>(response: Response): Promise<T | null> {
   try {
@@ -659,288 +616,176 @@ export function MusicDashboard({ guildId }: { guildId: string }) {
   const degradedReason = state?.degraded ? describeDegraded(state.reason) : null;
 
   return (
-    <div style={{ display: 'grid', gap: 18, marginTop: 16 }}>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+    <div className={current ? 'music-page with-player' : 'music-page'}>
+      <div className="music-status">
         <Badge tone={player?.lavalinkConnected ? 'ok' : 'warn'}>
           {player?.lavalinkConnected ? 'Lavalink terhubung' : 'Lavalink tidak terhubung'}
         </Badge>
         <Badge tone={player ? 'ok' : 'muted'}>{player ? player.state : 'tanpa pemutar'}</Badge>
-        {player?.voiceChannelId ? (
-          <span style={{ ...MONO_META, fontSize: 12 }}>Voice {player.voiceChannelId}</span>
-        ) : null}
+        {player?.voiceChannelId ? <Badge tone="muted">Voice {player.voiceChannelId}</Badge> : null}
       </div>
 
       {notice ? (
         <div
           role={notice.tone === 'error' ? 'alert' : 'status'}
           aria-live="polite"
-          style={{
-            background: notice.tone === 'ok' ? 'var(--ok-bg)' : notice.tone === 'warn' ? 'var(--warn-bg)' : 'var(--bad-bg)',
-            border: `1px solid ${notice.tone === 'ok' ? 'var(--ok-line)' : notice.tone === 'warn' ? 'var(--warn-fg)' : 'var(--bad-line)'}`,
-            color: notice.tone === 'ok' ? 'var(--ok-fg)' : notice.tone === 'warn' ? 'var(--warn-fg)' : 'var(--bad-fg)',
-            borderRadius: 8,
-            padding: '10px 12px',
-            fontSize: 14,
-          }}
+          className={`notice ${notice.tone === 'ok' ? 'notice-ok' : notice.tone === 'warn' ? 'notice-warn' : 'notice-bad'}`}
+          style={{ marginTop: 0 }}
         >
           {notice.text}
         </div>
       ) : null}
 
       {stateError ? (
-        <div role="alert" style={{ ...noticeStyle('error'), display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+        <div
+          role="alert"
+          className="notice notice-bad"
+          style={{ marginTop: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}
+        >
           <span>{stateError}</span>
-          <button type="button" style={{ ...BUTTON, padding: '6px 10px' }} onClick={() => void fetchState()}>
+          <button type="button" className="btn-ghost btn-sm" onClick={() => void fetchState()}>
             Coba lagi
           </button>
         </div>
       ) : null}
 
       {degradedReason ? (
-        <div role="status" style={noticeStyle('warn')}>
+        <div role="status" className="notice notice-warn" style={{ marginTop: 0 }}>
           Status pemutar tidak bisa dipercaya: {degradedReason}
         </div>
       ) : null}
 
-      <div className="music-grid">
-        <div style={{ display: 'grid', gap: 18, minWidth: 0 }}>
-          <section aria-labelledby="music-now-title">
-            <h2 id="music-now-title" style={headingStyle}>
-              Sedang diputar
-            </h2>
-            <div style={CARD}>
-              {stateLoading && !state ? (
-                <div style={{ display: 'grid', gap: 10 }} aria-busy="true" aria-live="polite">
-                  <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-                    <div className="music-skeleton" style={{ width: 128, height: 128, borderRadius: 12 }} />
-                    <div style={{ flex: 1, minWidth: 200, display: 'grid', gap: 8 }}>
-                      <div className="music-skeleton" style={{ height: 22, width: '70%' }} />
-                      <div className="music-skeleton" style={{ height: 14, width: '40%' }} />
-                      <div className="music-skeleton" style={{ height: 10, width: '100%' }} />
-                    </div>
-                  </div>
-                </div>
-              ) : current ? (
-                <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-                  {current.artworkUrl ? (
-                    <img
-                      src={current.artworkUrl}
-                      alt=""
-                      width={128}
-                      height={128}
-                      style={{ borderRadius: 'var(--radius-card)', objectFit: 'cover', background: 'var(--bg)', boxShadow: '0 0 0 1px var(--card-ring)' }}
-                    />
-                  ) : (
-                    <div aria-hidden style={{ ...artworkPlaceholder, width: 128, height: 128, borderRadius: 12 }} />
-                  )}
-                  <div style={{ flex: 1, minWidth: 200 }}>
-                    <div style={{ fontWeight: 700, fontSize: 22, lineHeight: 1.2, overflowWrap: 'anywhere' }}>
-                      {current.title}
-                    </div>
-                    <div style={{ color: 'var(--muted)', fontSize: 14, marginTop: 2 }}>
-                      {current.author || 'Artis tidak diketahui'}
-                    </div>
-                    <div style={{ ...MONO_META, fontSize: 12, marginTop: 6 }}>
-                      {player?.state === 'paused' ? 'Dijeda' : 'Diputar'} · Volume {player?.volume ?? 100}% ·
-                      Loop {player?.loopMode ?? 'off'}
-                    </div>
-                    <div
-                      style={{ marginTop: 12, height: 10, background: 'var(--bg)', borderRadius: 5, overflow: 'hidden' }}
-                      role="progressbar"
-                      aria-valuemin={0}
-                      aria-valuemax={current.isStream ? undefined : current.durationMs}
-                      aria-valuenow={current.isStream ? undefined : Math.min(position, current.durationMs)}
-                      aria-label="Progres pemutaran"
-                    >
-                      <div style={{ width: `${progress}%`, height: '100%', background: 'var(--ink)' }} />
-                    </div>
-                    <div style={{ ...MONO_META, fontSize: 12, marginTop: 6 }}>
-                      {formatDuration(position)} / {current.isStream ? 'live' : formatDuration(current.durationMs)}
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div>
-                  <p style={{ margin: 0, color: 'var(--muted)' }}>
-                    Belum ada pemutar aktif di server ini.
-                  </p>
-                  <p style={{ ...mutedText, marginBottom: 0 }}>
-                    Cari lagu di bawah lalu tekan Putar. Bot akan bergabung ke voice channel Anda.
-                  </p>
-                </div>
-              )}
-            </div>
-          </section>
+      <section aria-labelledby="music-now-title" className="music-section">
+        <div className="section-head">
+          <h2 id="music-now-title" className="section-title">
+            {current ? 'Sedang diputar' : 'Pemutar'}
+          </h2>
+          {player ? (
+            <span className="section-note">
+              Volume {player.volume}% · Loop {player.loopMode ?? 'off'}
+            </span>
+          ) : null}
+        </div>
 
-          <section aria-labelledby="music-controls-title">
-            <h2 id="music-controls-title" style={headingStyle}>
-              Kontrol
-            </h2>
-            <div style={{ ...CARD, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                style={PRIMARY}
-                onClick={() => void sendCommand({ kind: player?.state === 'paused' ? 'resume' : 'pause' })}
-                disabled={!current || isBusy}
+        {stateLoading && !state ? (
+          <div className="music-hero" aria-busy="true" aria-live="polite">
+            <div className="music-skeleton art-placeholder" />
+            <div className="hero-body" style={{ display: 'grid', gap: 10 }}>
+              <div className="music-skeleton" style={{ height: 32, width: '60%' }} />
+              <div className="music-skeleton" style={{ height: 16, width: '35%' }} />
+              <div className="music-skeleton" style={{ height: 6, width: '100%' }} />
+            </div>
+          </div>
+        ) : current ? (
+          <div className="music-hero">
+            {current.artworkUrl ? (
+              <img className="hero-art" src={current.artworkUrl} alt="" width={176} height={176} />
+            ) : (
+              <div aria-hidden className="art-placeholder">
+                ♪
+              </div>
+            )}
+            <div className="hero-body">
+              <p className="eyebrow">{current.isStream ? 'Siaran langsung' : 'Sedang diputar'}</p>
+              <h3 className="hero-title">{current.title}</h3>
+              <p className="hero-sub">{current.author || 'Artis tidak diketahui'}</p>
+              <div className="hero-meta">
+                <span>{formatDuration(position)}</span>
+                <span aria-hidden>/</span>
+                <span>{current.isStream ? 'live' : formatDuration(current.durationMs)}</span>
+              </div>
+              <div
+                className="progress"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={current.isStream ? undefined : current.durationMs}
+                aria-valuenow={current.isStream ? undefined : Math.min(position, current.durationMs)}
+                aria-label="Progres pemutaran"
               >
-                {busy === 'pause' || busy === 'resume'
-                  ? 'Memproses...'
-                  : player?.state === 'paused'
-                    ? 'Resume'
-                    : 'Pause'}
-              </button>
-              <button
-                type="button"
-                style={BUTTON}
-                onClick={() => void sendCommand({ kind: 'skip' })}
-                disabled={!current || isBusy}
-              >
-                {busy === 'skip' ? 'Melewati...' : 'Skip'}
-              </button>
-              <button
-                type="button"
-                style={BUTTON}
-                onClick={() => void sendCommand({ kind: 'stop' })}
-                disabled={!player || isBusy}
-              >
-                {busy === 'stop' ? 'Menghentikan...' : 'Stop'}
-              </button>
-              <button
-                type="button"
-                style={BUTTON}
-                onClick={() =>
-                  void sendCommand({
-                    kind: 'loop',
-                    mode:
-                      (player?.loopMode ?? state?.queue.loopMode ?? 'off') === 'off'
-                        ? 'track'
-                        : (player?.loopMode ?? state?.queue.loopMode ?? 'off') === 'track'
-                          ? 'queue'
-                          : 'off',
-                  })
-                }
-                disabled={!player || isBusy}
-                aria-label="Ubah mode loop"
-              >
-                {busy === 'loop' ? 'Memproses...' : `Loop: ${player?.loopMode ?? state?.queue.loopMode ?? 'off'}`}
-              </button>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, ...MONO_META, fontSize: 12 }}>
-                Vol
-                <input
-                  type="number"
-                  min={0}
-                  max={200}
-                  value={volumeDraft}
-                  disabled={!player || isBusy}
-                  onChange={(event) => {
-                    setVolumeDraft(event.target.value);
-                    setVolumeDirty(true);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      event.preventDefault();
-                      void applyVolume();
-                    }
-                  }}
-                  style={{ ...INPUT, width: 72, padding: '6px 8px' }}
-                  aria-label="Volume pemutar"
-                />
-                <button
-                  type="button"
-                  style={{ ...BUTTON, padding: '6px 10px' }}
-                  onClick={() => void applyVolume()}
-                  disabled={
-                    !player ||
-                    isBusy ||
-                    !volumeDirty ||
-                    !Number.isInteger(Number(volumeDraft)) ||
-                    Number(volumeDraft) < 0 ||
-                    Number(volumeDraft) > 200
-                  }
-                  aria-label="Terapkan volume"
-                >
-                  {busy === 'volume' ? 'Memproses...' : 'Terapkan'}
-                </button>
+                <div className="progress-fill" style={{ width: `${progress}%` }} />
               </div>
             </div>
-          </section>
+          </div>
+        ) : (
+          <div className="panel">
+            <p className="empty" style={{ color: 'var(--ink)', fontWeight: 600, marginBottom: 6 }}>
+              Belum ada pemutar aktif di server ini.
+            </p>
+            <p className="empty">
+              Cari lagu di bawah lalu tekan Putar. Bot akan bergabung ke voice channel Anda.
+            </p>
+          </div>
+        )}
+      </section>
 
-          <section aria-labelledby="music-search-title">
-            <h2 id="music-search-title" style={headingStyle}>
-              Cari dan putar
-            </h2>
-            <div style={CARD}>
-              <form onSubmit={(event) => void handleSearch(event)} style={{ display: 'grid', gap: 10 }}>
-                <div>
-                  <label htmlFor="music-search" style={LABEL}>
-                    Judul lagu atau URL
-                  </label>
-                  <input
-                    id="music-search"
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Contoh: lofi beats atau tautan YouTube"
-                    style={INPUT}
-                    maxLength={200}
-                  />
-                </div>
-                <div className="music-search-row" role="group" aria-label="Sumber pencarian">
-                  {(['youtube', 'soundcloud', 'spotify'] as Source[]).map((item) => (
-                    <button
-                      key={item}
-                      type="button"
-                      onClick={() => setSource(item)}
-                      aria-pressed={source === item}
-                      style={{
-                        ...BUTTON,
-                        background: source === item ? 'var(--ink)' : 'var(--line)',
-                        color: source === item ? 'var(--accent-ink)' : 'var(--ink)',
-                        fontWeight: source === item ? 600 : 400,
-                      }}
-                    >
-                      {item === 'youtube' ? 'YouTube' : item === 'soundcloud' ? 'SoundCloud' : 'Spotify'}
-                    </button>
-                  ))}
-                  <button type="submit" style={{ ...BUTTON, fontWeight: 600, alignSelf: 'end' }} disabled={searching || !query.trim()}>
-                    {searching ? 'Mencari...' : 'Cari'}
-                  </button>
-                </div>
-                <p style={{ ...mutedText, margin: 0 }}>
-                  Spotify hanya menyediakan metadata. Audio tetap dicari dari sumber yang diputar Lavalink.
-                </p>
-              </form>
+      <section aria-labelledby="music-search-title" className="music-section">
+        <div className="section-head">
+          <h2 id="music-search-title" className="section-title">
+            Cari dan putar
+          </h2>
+        </div>
+        <form className="search-form" onSubmit={(event) => void handleSearch(event)}>
+          <div className="field">
+            <label htmlFor="music-search" className="field-label">
+              Judul lagu atau URL
+            </label>
+            <input
+              id="music-search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Contoh: lofi beats atau tautan YouTube"
+              maxLength={200}
+            />
+          </div>
+          <div className="chip-row" role="group" aria-label="Sumber pencarian">
+            {(['youtube', 'soundcloud', 'spotify'] as Source[]).map((item) => (
+              <button
+                key={item}
+                type="button"
+                className="chip"
+                onClick={() => setSource(item)}
+                aria-pressed={source === item}
+              >
+                {item === 'youtube' ? 'YouTube' : item === 'soundcloud' ? 'SoundCloud' : 'Spotify'}
+              </button>
+            ))}
+          </div>
+          <div className="search-row">
+            <button type="submit" className="btn-pill-primary" disabled={searching || !query.trim()}>
+              {searching ? 'Mencari...' : 'Cari'}
+            </button>
+            <span className="section-note">
+              Spotify hanya metadata. Audio tetap dari sumber yang diputar Lavalink.
+            </span>
+          </div>
+        </form>
 
-              {searchError ? (
-                <p role="alert" style={{ color: 'var(--bad-fg)', fontSize: 14, marginBottom: 0 }}>
-                  {searchError}
-                </p>
-              ) : null}
+        {searchError ? (
+          <p role="alert" className="notice notice-bad" style={{ marginTop: 0 }}>
+            {searchError}
+          </p>
+        ) : null}
 
-              {results && results.length === 0 ? (
-                <p style={{ ...mutedText, marginBottom: 0 }}>
-                  Tidak ada hasil. Coba kata kunci lain atau sumber lain.
-                </p>
-              ) : null}
+        {results && results.length === 0 ? (
+          <p className="empty">Tidak ada hasil. Coba kata kunci lain atau sumber lain.</p>
+        ) : null}
 
-              {results && results.length > 0 ? (
-                <>
-                <ul style={{ listStyle: 'none', padding: 0, margin: '12px 0 0', display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
-                  {results.map((track, index) => {
-                    const key = `${track.uri ?? track.title}-${index}`;
-                    const checked = selectedKeys.has(key);
-                    return (
-                    <li
-                      key={key}
-                      className="music-track-row"
-                      style={{
-                        ...trackRowStyle,
-                        background: 'var(--surface)',
-                        border: '1px solid var(--line)',
-                        borderRadius: 10,
-                        padding: '10px 12px',
-                        alignItems: 'flex-start',
-                      }}
-                    >
+        {results && results.length > 0 ? (
+          <>
+            <ul className="track-grid">
+              {results.map((track, index) => {
+                const key = `${track.uri ?? track.title}-${index}`;
+                const checked = selectedKeys.has(key);
+                return (
+                  <li key={key} className="track-card">
+                    <div style={{ position: 'relative' }}>
+                      {track.artworkUrl ? (
+                        <img className="track-card-art" src={track.artworkUrl} alt="" width={180} height={180} />
+                      ) : (
+                        <div aria-hidden className="art-placeholder track-card-art">
+                          ♪
+                        </div>
+                      )}
                       <input
                         type="checkbox"
                         checked={checked}
@@ -953,308 +798,393 @@ export function MusicDashboard({ guildId }: { guildId: string }) {
                           });
                         }}
                         aria-label={`Pilih ${track.title}`}
-                        style={{ width: 18, height: 18, marginTop: 4 }}
+                        style={{ position: 'absolute', top: 8, left: 8, width: 18, height: 18 }}
                       />
-                      {track.artworkUrl ? (
-                        <img
-                          src={track.artworkUrl}
-                          alt=""
-                          width={44}
-                          height={44}
-                          style={{ borderRadius: 6, objectFit: 'cover', background: 'var(--surface)' }}
-                        />
-                      ) : (
-                        <div aria-hidden style={smallArtworkPlaceholder} />
-                      )}
-                      <div style={{ flex: 1, minWidth: 160 }}>
-                        <div style={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{track.title}</div>
-                        <div style={{ color: 'var(--muted)', fontSize: 13 }}>
-                          {track.author || 'Artis tidak diketahui'} · {formatDuration(track.durationMs)}
-                        </div>
-                        <div style={{ ...MONO_META, fontSize: 12 }}>{trackSourceLabel(track)}</div>
-                      </div>
-                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                        <button
-                          type="button"
-                          style={BUTTON}
-                          onClick={() => playTrack(track, 'play')}
-                          disabled={isBusy}
-                          aria-label={`Putar ${track.title}`}
-                        >
-                          Putar
-                        </button>
-                        <button
-                          type="button"
-                          style={BUTTON}
-                          onClick={() => playTrack(track, 'enqueue')}
-                          disabled={isBusy}
-                          aria-label={`Tambahkan ${track.title} ke antrean`}
-                        >
-                          + Antrean
-                        </button>
-                        <button
-                          type="button"
-                          style={BUTTON}
-                          onClick={() => void saveTrack(track)}
-                          disabled={isBusy || !selected}
-                          aria-label={`Simpan ${track.title} ke playlist`}
-                        >
-                          Simpan
-                        </button>
-                      </div>
-                    </li>
-                    );
-                  })}
-                </ul>
-                {selectedKeys.size > 0 ? (
-                  <div style={{ ...CARD, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 8 }}>
-                    <span style={{ ...MONO_META, fontSize: 12 }}>
-                      {selectedKeys.size} dipilih
-                    </span>
-                    <button
-                      type="button"
-                      style={BUTTON}
-                      onClick={() => void handleBulkPlay()}
-                      disabled={isBusy}
-                    >
-                      Putar terpilih
-                    </button>
-                    <button
-                      type="button"
-                      style={BUTTON}
-                      onClick={() => void handleBulkEnqueue()}
-                      disabled={isBusy}
-                    >
-                      + Antrean
-                    </button>
-                    <button
-                      type="button"
-                      style={BUTTON}
-                      onClick={() => void handleBulkSave()}
-                      disabled={isBusy || !selected}
-                    >
-                      Simpan ke playlist
-                    </button>
-                    <button
-                      type="button"
-                      style={BUTTON}
-                      onClick={() => setSelectedKeys(new Set())}
-                      disabled={isBusy}
-                    >
-                      Batal
-                    </button>
-                  </div>
-                ) : null}
-                </>
-              ) : null}
-            </div>
-          </section>
+                    </div>
+                    <div className="track-card-body">
+                      <p className="track-card-title">{track.title}</p>
+                      <p className="track-card-sub">
+                        {track.author || 'Artis tidak diketahui'} · {formatDuration(track.durationMs)}
+                      </p>
+                      <p className="track-card-sub">{trackSourceLabel(track)}</p>
+                    </div>
+                    <div className="track-card-actions">
+                      <button
+                        type="button"
+                        className="btn-pill-primary btn-sm"
+                        onClick={() => playTrack(track, 'play')}
+                        disabled={isBusy}
+                        aria-label={`Putar ${track.title}`}
+                      >
+                        Putar
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-ghost btn-sm"
+                        onClick={() => playTrack(track, 'enqueue')}
+                        disabled={isBusy}
+                        aria-label={`Tambahkan ${track.title} ke antrean`}
+                      >
+                        + Antrean
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-ghost btn-sm btn-subtle"
+                        onClick={() => void saveTrack(track)}
+                        disabled={isBusy || !selected}
+                        aria-label={`Simpan ${track.title} ke playlist`}
+                      >
+                        Simpan
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            {selectedKeys.size > 0 ? (
+              <div className="bulk-bar">
+                <span>{selectedKeys.size} dipilih</span>
+                <button type="button" className="btn-ghost btn-sm" onClick={() => void handleBulkPlay()} disabled={isBusy}>
+                  Putar terpilih
+                </button>
+                <button type="button" className="btn-ghost btn-sm" onClick={() => void handleBulkEnqueue()} disabled={isBusy}>
+                  + Antrean
+                </button>
+                <button
+                  type="button"
+                  className="btn-ghost btn-sm"
+                  onClick={() => void handleBulkSave()}
+                  disabled={isBusy || !selected}
+                >
+                  Simpan ke playlist
+                </button>
+                <button type="button" className="btn-ghost btn-sm btn-subtle" onClick={() => setSelectedKeys(new Set())} disabled={isBusy}>
+                  Batal
+                </button>
+              </div>
+            ) : null}
+          </>
+        ) : null}
+      </section>
 
-          <section aria-labelledby="music-queue-title">
-            <h2 id="music-queue-title" style={headingStyle}>
-              Antrean ({queueTracks.length})
-            </h2>
-            <div style={CARD}>
-              {queueTracks.length ? (
-                <ol style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 8 }}>
-                  {queueTracks.map((track, index) => (
-                    <li key={`${track.uri ?? track.title}-${index}`} className="music-track-row">
-                      <span style={{ ...MONO_META, width: 24, textAlign: 'right', fontSize: 12 }}>{index + 1}</span>
-                      <div style={{ flex: 1, minWidth: 160 }}>
-                        <div style={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{track.title}</div>
-                        <div style={{ color: 'var(--muted)', fontSize: 13 }}>
-                          {track.author || 'Artis tidak diketahui'} · {formatDuration(track.durationMs)}
-                        </div>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <p style={{ ...mutedText, margin: 0 }}>
-                  Antrean kosong. Tambahkan lagu dari hasil pencarian.
-                </p>
-              )}
-            </div>
-          </section>
-        </div>
-
-        <aside aria-labelledby="music-playlists-title" style={{ display: 'grid', gap: 12, minWidth: 0 }}>
-          <h2 id="music-playlists-title" style={headingStyle}>
-            Playlist personal
+      <section aria-labelledby="music-queue-title" className="music-section">
+        <div className="section-head">
+          <h2 id="music-queue-title" className="section-title">
+            Antrean
           </h2>
-          <div style={CARD}>
-            <form onSubmit={(event) => void createPlaylist(event)} style={{ display: 'grid', gap: 8 }}>
-              <label htmlFor="playlist-name" style={LABEL}>
-                Playlist baru
-              </label>
-              <input
-                id="playlist-name"
-                value={newPlaylistName}
-                onChange={(event) => setNewPlaylistName(event.target.value)}
-                placeholder="Nama playlist"
-                style={INPUT}
-                maxLength={60}
-              />
-              <button type="submit" style={BUTTON} disabled={isBusy || !newPlaylistName.trim()}>
-                {busy === 'playlist-create' ? 'Membuat...' : 'Buat playlist'}
-              </button>
-            </form>
-          </div>
-
-          {playlistsError ? (
-            <div role="alert" style={{ ...noticeStyle('error'), display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-              <span>{playlistsError}</span>
-              <button type="button" style={{ ...BUTTON, padding: '6px 10px' }} onClick={() => void fetchPlaylists()}>
-                Coba lagi
-              </button>
-            </div>
-          ) : null}
-
-          {playlistsLoading ? (
-            <div style={{ display: 'grid', gap: 8 }} aria-busy="true" aria-live="polite">
-              {[0, 1, 2].map((item) => (
-                <div key={item} className="music-skeleton" style={{ height: 62, borderRadius: 12 }} />
-              ))}
-            </div>
-          ) : playlists.length === 0 && !playlistsError ? (
-            <p style={mutedText}>
-              Belum ada playlist personal. Playlist ini bisa dibuka dari server mana pun tempat Anda
-              terautentikasi.
-            </p>
-          ) : (
-            <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 6 }}>
-              {playlists.map((playlist) => (
-                <li key={playlist.id}>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedId(playlist.id)}
-                    aria-pressed={playlist.id === selectedId}
-                    style={{
-                      ...CARD,
-                      width: '100%',
-                      textAlign: 'left',
-                      cursor: 'pointer',
-                      borderColor: playlist.id === selectedId ? 'var(--ink)' : 'var(--line)',
-                      color: 'var(--ink)',
-                      font: 'inherit',
-                    }}
-                  >
-                    <span style={{ display: 'block', fontWeight: 600 }}>{playlist.name}</span>
-                    <span style={{ color: 'var(--muted)', fontSize: 13 }}>
-                      {playlist.trackCount} lagu · {formatDuration(playlist.totalDurationMs)}
-                    </span>
-                  </button>
+          <span className="section-note">{queueTracks.length} lagu</span>
+        </div>
+        <div className="panel">
+          {queueTracks.length ? (
+            <ol className="track-list">
+              {queueTracks.map((track, index) => (
+                <li key={`${track.uri ?? track.title}-${index}`} className="track-row">
+                  <span className="track-index">{index + 1}</span>
+                  <div className="track-main">
+                    <div className="track-name">{track.title}</div>
+                    <div className="track-sub">
+                      {track.author || 'Artis tidak diketahui'} · {formatDuration(track.durationMs)}
+                    </div>
+                  </div>
                 </li>
               ))}
-            </ul>
-          )}
-
-          {selected ? (
-            <div style={{ ...CARD, display: 'grid', gap: 10 }}>
-              <div>
-                <label htmlFor="playlist-rename" style={LABEL}>
-                  Nama playlist
-                </label>
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  <input
-                    id="playlist-rename"
-                    value={renameValue}
-                    onChange={(event) => setRenameValue(event.target.value)}
-                    style={{ ...INPUT, flex: 1, minWidth: 140 }}
-                    maxLength={60}
-                  />
-                  <button
-                    type="button"
-                    style={BUTTON}
-                    onClick={() => void renamePlaylist()}
-                    disabled={isBusy || !renameValue.trim() || renameValue.trim() === selected.name}
-                  >
-                    {busy === 'playlist-rename' ? 'Menyimpan...' : 'Simpan'}
-                  </button>
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  style={{ ...BUTTON, fontWeight: 600 }}
-                  onClick={() => void loadPlaylist(true)}
-                  disabled={isBusy || selected.trackCount === 0}
-                >
-                  {busy === 'playlist-play' || busy === 'stop' ? 'Memutar...' : 'Putar playlist'}
-                </button>
-                <button
-                  type="button"
-                  style={BUTTON}
-                  onClick={() => void loadPlaylist(false)}
-                  disabled={isBusy || selected.trackCount === 0}
-                >
-                  {busy === 'playlist-play' ? 'Menambah...' : 'Tambah ke antrean'}
-                </button>
-                <button
-                  type="button"
-                  style={BUTTON}
-                  onClick={() => void deletePlaylist()}
-                  disabled={isBusy}
-                >
-                  {busy === 'playlist-delete' ? 'Menghapus...' : 'Hapus playlist'}
-                </button>
-              </div>
-
-              {selected.tracks.length === 0 ? (
-                <p style={{ ...mutedText, margin: 0 }}>
-                  Playlist ini kosong. Cari lagu lalu tekan Simpan.
-                </p>
-              ) : (
-                <ol style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 8 }}>
-                  {selected.tracks.map((track) => (
-                    <li key={`${track.position}-${track.uri}`} style={trackRowStyle}>
-                      <span style={{ ...MONO_META, width: 22, textAlign: 'right', fontSize: 12 }}>{track.position}</span>
-                      <div style={{ flex: 1, minWidth: 120 }}>
-                        <div style={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{track.title}</div>
-                        <div style={{ color: 'var(--muted)', fontSize: 13 }}>
-                          {track.author || 'Artis tidak diketahui'} · {formatDuration(track.durationMs)}
-                        </div>
-                      </div>
-                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                        <button
-                          type="button"
-                          style={MOVE_BUTTON}
-                          onClick={() => void moveTrack(track, -1)}
-                          disabled={isBusy || track.position === 1}
-                          aria-label={`Naikkan ${track.title} ke posisi ${track.position - 1}`}
-                        >
-                          {busy === `track-move-${track.position}` ? '...' : 'Naik'}
-                        </button>
-                        <button
-                          type="button"
-                          style={MOVE_BUTTON}
-                          onClick={() => void moveTrack(track, 1)}
-                          disabled={isBusy || track.position === selected.tracks.length}
-                          aria-label={`Turunkan ${track.title} ke posisi ${track.position + 1}`}
-                        >
-                          {busy === `track-move-${track.position}` ? '...' : 'Turun'}
-                        </button>
-                        <button
-                          type="button"
-                          style={BUTTON}
-                          onClick={() => void removeTrack(track)}
-                          disabled={isBusy}
-                          aria-label={`Hapus ${track.title} dari playlist`}
-                        >
-                          {busy === `track-remove-${track.position}` ? 'Menghapus...' : 'Hapus'}
-                        </button>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </div>
+            </ol>
           ) : (
-            <p style={mutedText}>Pilih playlist untuk melihat isi dan memuatnya ke antrean.</p>
+            <p className="empty">Antrean kosong. Tambahkan lagu dari hasil pencarian.</p>
           )}
-        </aside>
-      </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="music-playlists-title" className="music-section">
+        <div className="section-head">
+          <h2 id="music-playlists-title" className="section-title">
+            Playlist personal
+          </h2>
+        </div>
+
+        <form className="search-form" onSubmit={(event) => void createPlaylist(event)}>
+          <div className="field">
+            <label htmlFor="playlist-name" className="field-label">
+              Playlist baru
+            </label>
+            <input
+              id="playlist-name"
+              value={newPlaylistName}
+              onChange={(event) => setNewPlaylistName(event.target.value)}
+              placeholder="Nama playlist"
+              maxLength={60}
+            />
+          </div>
+          <div>
+            <button type="submit" className="btn-ghost" disabled={isBusy || !newPlaylistName.trim()}>
+              {busy === 'playlist-create' ? 'Membuat...' : 'Buat playlist'}
+            </button>
+          </div>
+        </form>
+
+        {playlistsError ? (
+          <div
+            role="alert"
+            className="notice notice-bad"
+            style={{ marginTop: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}
+          >
+            <span>{playlistsError}</span>
+            <button type="button" className="btn-ghost btn-sm" onClick={() => void fetchPlaylists()}>
+              Coba lagi
+            </button>
+          </div>
+        ) : null}
+
+        {playlistsLoading ? (
+          <div style={{ display: 'grid', gap: 8 }} aria-busy="true" aria-live="polite">
+            {[0, 1, 2].map((item) => (
+              <div key={item} className="music-skeleton" style={{ height: 56, borderRadius: 8 }} />
+            ))}
+          </div>
+        ) : playlists.length === 0 && !playlistsError ? (
+          <p className="empty">
+            Belum ada playlist personal. Playlist ini bisa dibuka dari server mana pun tempat Anda
+            terautentikasi.
+          </p>
+        ) : (
+          <ul className="track-grid">
+            {playlists.map((playlist) => (
+              <li key={playlist.id}>
+                <button
+                  type="button"
+                  onClick={() => setSelectedId(playlist.id)}
+                  aria-pressed={playlist.id === selectedId}
+                  className="track-card"
+                  style={{
+                    width: '100%',
+                    textAlign: 'left',
+                    color: 'var(--ink)',
+                    font: 'inherit',
+                    borderColor: playlist.id === selectedId ? 'var(--ink)' : 'transparent',
+                  }}
+                >
+                  <span className="track-card-title">{playlist.name}</span>
+                  <span className="track-card-sub">
+                    {playlist.trackCount} lagu · {formatDuration(playlist.totalDurationMs)}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {selected ? (
+          <div className="panel" style={{ display: 'grid', gap: 14 }}>
+            <div className="field">
+              <label htmlFor="playlist-rename" className="field-label">
+                Nama playlist
+              </label>
+              <div className="search-row">
+                <input
+                  id="playlist-rename"
+                  value={renameValue}
+                  onChange={(event) => setRenameValue(event.target.value)}
+                  maxLength={60}
+                  style={{ flex: 1, minWidth: 160 }}
+                />
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={() => void renamePlaylist()}
+                  disabled={isBusy || !renameValue.trim() || renameValue.trim() === selected.name}
+                >
+                  {busy === 'playlist-rename' ? 'Menyimpan...' : 'Simpan'}
+                </button>
+              </div>
+            </div>
+
+            <div className="chip-row">
+              <button
+                type="button"
+                className="btn-pill-primary"
+                onClick={() => void loadPlaylist(true)}
+                disabled={isBusy || selected.trackCount === 0}
+              >
+                {busy === 'playlist-play' || busy === 'stop' ? 'Memutar...' : 'Putar playlist'}
+              </button>
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={() => void loadPlaylist(false)}
+                disabled={isBusy || selected.trackCount === 0}
+              >
+                {busy === 'playlist-play' ? 'Menambah...' : 'Tambah ke antrean'}
+              </button>
+              <button type="button" className="btn-ghost btn-danger" onClick={() => void deletePlaylist()} disabled={isBusy}>
+                {busy === 'playlist-delete' ? 'Menghapus...' : 'Hapus playlist'}
+              </button>
+            </div>
+
+            {selected.tracks.length === 0 ? (
+              <p className="empty">Playlist ini kosong. Cari lagu lalu tekan Simpan.</p>
+            ) : (
+              <ol className="track-list">
+                {selected.tracks.map((track) => (
+                  <li key={`${track.position}-${track.uri}`} className="track-row">
+                    <span className="track-index">{track.position}</span>
+                    <div className="track-main">
+                      <div className="track-name">{track.title}</div>
+                      <div className="track-sub">
+                        {track.author || 'Artis tidak diketahui'} · {formatDuration(track.durationMs)}
+                      </div>
+                    </div>
+                    <div className="track-actions">
+                      <button
+                        type="button"
+                        className="btn-ghost btn-sm btn-subtle"
+                        onClick={() => void moveTrack(track, -1)}
+                        disabled={isBusy || track.position === 1}
+                        aria-label={`Naikkan ${track.title} ke posisi ${track.position - 1}`}
+                      >
+                        Naik
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-ghost btn-sm btn-subtle"
+                        onClick={() => void moveTrack(track, 1)}
+                        disabled={isBusy || track.position === selected.tracks.length}
+                        aria-label={`Turunkan ${track.title} ke posisi ${track.position + 1}`}
+                      >
+                        Turun
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-ghost btn-sm btn-danger"
+                        onClick={() => void removeTrack(track)}
+                        disabled={isBusy}
+                        aria-label={`Hapus ${track.title} dari playlist`}
+                      >
+                        {busy === `track-remove-${track.position}` ? 'Menghapus...' : 'Hapus'}
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+        ) : (
+          <p className="empty">Pilih playlist untuk melihat isi dan memuatnya ke antrean.</p>
+        )}
+      </section>
+
+      {player ? (
+        <div className="player-bar" role="region" aria-label="Kontrol pemutar">
+          <div className="player-track">
+            {current?.artworkUrl ? (
+              <img className="player-art" src={current.artworkUrl} alt="" width={56} height={56} />
+            ) : (
+              <div aria-hidden className="art-placeholder player-art" style={{ fontSize: 18 }}>
+                ♪
+              </div>
+            )}
+            <div className="player-info">
+              <p className="player-title">{current?.title ?? 'Tidak ada lagu'}</p>
+              <p className="player-artist">{current?.author || (current ? 'Artis tidak diketahui' : 'Antrean kosong')}</p>
+            </div>
+          </div>
+
+          <div className="player-center">
+            <div className="player-controls">
+              <button
+                type="button"
+                className="btn-ghost btn-sm btn-subtle"
+                onClick={() => void sendCommand({ kind: 'skip' })}
+                disabled={!current || isBusy}
+              >
+                {busy === 'skip' ? '...' : 'Skip'}
+              </button>
+              <button
+                type="button"
+                className="play-btn"
+                onClick={() => void sendCommand({ kind: player.state === 'paused' ? 'resume' : 'pause' })}
+                disabled={!current || isBusy}
+                aria-label={player.state === 'paused' ? 'Lanjutkan pemutaran' : 'Jeda pemutaran'}
+              >
+                {busy === 'pause' || busy === 'resume' ? '·' : player.state === 'paused' ? '▶' : '❚❚'}
+              </button>
+              <button
+                type="button"
+                className="btn-ghost btn-sm btn-subtle"
+                onClick={() => void sendCommand({ kind: 'stop' })}
+                disabled={!player || isBusy}
+              >
+                {busy === 'stop' ? '...' : 'Stop'}
+              </button>
+            </div>
+            <div className="player-progress">
+              <span>{formatDuration(position)}</span>
+              <div className="progress">
+                <div className="progress-fill" style={{ width: `${progress}%` }} />
+              </div>
+              <span>{current ? (current.isStream ? 'live' : formatDuration(current.durationMs)) : '0:00'}</span>
+            </div>
+          </div>
+
+          <div className="player-right">
+            <button
+              type="button"
+              className="btn-ghost btn-sm btn-subtle"
+              onClick={() =>
+                void sendCommand({
+                  kind: 'loop',
+                  mode:
+                    (player.loopMode ?? state?.queue.loopMode ?? 'off') === 'off'
+                      ? 'track'
+                      : (player.loopMode ?? state?.queue.loopMode ?? 'off') === 'track'
+                        ? 'queue'
+                        : 'off',
+                })
+              }
+              disabled={!player || isBusy}
+              aria-label="Ubah mode loop"
+            >
+              Loop {player.loopMode ?? state?.queue.loopMode ?? 'off'}
+            </button>
+            <label htmlFor="player-volume" className="field-label">
+              Vol
+            </label>
+            <input
+              id="player-volume"
+              type="number"
+              min={0}
+              max={200}
+              value={volumeDraft}
+              disabled={!player || isBusy}
+              onChange={(event) => {
+                setVolumeDraft(event.target.value);
+                setVolumeDirty(true);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  void applyVolume();
+                }
+              }}
+              aria-label="Volume pemutar"
+            />
+            <button
+              type="button"
+              className="btn-ghost btn-sm"
+              onClick={() => void applyVolume()}
+              disabled={
+                !player ||
+                isBusy ||
+                !volumeDirty ||
+                !Number.isInteger(Number(volumeDraft)) ||
+                Number(volumeDraft) < 0 ||
+                Number(volumeDraft) > 200
+              }
+            >
+              {busy === 'volume' ? '...' : 'Set'}
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -1286,64 +1216,6 @@ function trackSourceLabel(track: DashboardTrack): string {
   return track.audioSource ? `Audio ${track.audioSource}` : 'Audio Lavalink';
 }
 
-function noticeStyle(tone: Notice['tone']): CSSProperties {
-  return {
-    background: tone === 'ok' ? 'var(--ok-bg)' : tone === 'warn' ? 'var(--warn-bg)' : 'var(--bad-bg)',
-    border: `1px solid ${tone === 'ok' ? 'var(--ok-line)' : tone === 'warn' ? 'var(--warn-fg)' : 'var(--bad-line)'}`,
-    color: tone === 'ok' ? 'var(--ok-fg)' : tone === 'warn' ? 'var(--warn-fg)' : 'var(--bad-fg)',
-    borderRadius: 8,
-    padding: '10px 12px',
-    fontSize: 14,
-  };
-}
-
 function Badge({ tone, children }: { tone: 'ok' | 'warn' | 'muted'; children: ReactNode }) {
-  const colors = {
-    ok: { bg: 'var(--ok-bg)', fg: 'var(--ok-fg)', border: 'var(--ok-line)' },
-    warn: { bg: 'var(--warn-bg)', fg: 'var(--warn-fg)', border: 'var(--warn-fg)' },
-    muted: { bg: 'var(--surface)', fg: 'var(--muted)', border: 'var(--line)' },
-  }[tone];
-
-  return (
-    <span
-      style={{
-        background: colors.bg,
-        color: colors.fg,
-        border: `1px solid ${colors.border}`,
-        borderRadius: 999,
-        padding: '3px 10px',
-        fontSize: 12,
-        fontFamily: 'var(--font-mono)',
-        whiteSpace: 'nowrap',
-      }}
-    >
-      {children}
-    </span>
-  );
+  return <span className={`badge badge-${tone}`}>{children}</span>;
 }
-
-const headingStyle: CSSProperties = {
-  fontSize: 20,
-  margin: 0,
-  marginBottom: 8,
-  letterSpacing: '-0.015em',
-  fontFamily: 'var(--font-sans)',
-};
-const mutedText: CSSProperties = { color: 'var(--muted)', fontSize: 14, marginTop: 8 };
-const trackRowStyle: CSSProperties = { display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' };
-const artworkPlaceholder: CSSProperties = {
-  width: 84,
-  height: 84,
-  borderRadius: 8,
-  background: 'var(--surface)',
-  border: '1px solid var(--line)',
-  flex: '0 0 auto',
-};
-const smallArtworkPlaceholder: CSSProperties = {
-  width: 44,
-  height: 44,
-  borderRadius: 6,
-  background: 'var(--surface)',
-  border: '1px solid var(--line)',
-  flex: '0 0 auto',
-};
