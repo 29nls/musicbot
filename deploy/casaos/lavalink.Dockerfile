@@ -37,7 +37,14 @@ USER root
 # `ytsearch:` kembali dilayani youtube-plugin -- yang kliennya ditolak YouTube
 # untuk lagu musik ("This video requires login", lihat bagian "Musik tidak bisa
 # dimuat" di README.md).
-RUN apk add --no-cache python3 py3-pip \
+#
+# `ffmpeg` wajib ada bersama yt-dlp, bukan pelengkap. Tanpa ffmpeg, sumber
+# `ytdlp:` di LavaSrc menjawab `loadType: empty` untuk setiap identifier --
+# termasuk URL yang yt-dlp sendiri berhasil ekstrak -- sehingga jalur ini
+# terlihat menyala di log ("Registering YTDLP audio source manager...") tapi
+# tidak pernah memutar apa pun. ffmpeg dipakai LavaSrc untuk mengubah hasil
+# yt-dlp menjadi stream yang bisa dimainkan LavaPlayer.
+RUN apk add --no-cache python3 py3-pip ffmpeg \
  && python3 -m pip install --break-system-packages --no-cache-dir 'yt-dlp>=2026.08.19'
 
 # Plugin SoundCloud (soundy) karena sumber SoundCloud bawaan Lavalink sudah
