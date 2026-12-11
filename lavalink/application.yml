@@ -139,6 +139,35 @@ plugins:
     # sedangkan `uri` null tidak. Kesimpulannya: biarkan bawaan LavaSrc.
     ytdlp:
       path: "${YTDLP_PATH:yt-dlp}"
+      # PERBAIKI 403 SAAT PLAY: -f bestaudio bawaan LavaSrc memilih format
+      # 251 (webm/opus). LavaPlayer lalu mengunduhnya lewat
+      # YoutubePersistentHttpStream yang menambahkan parameter `range=`
+      # ke URL youtube yang sudah ditandatangani (`sig`/`lsig` mencakup
+      # daftar parameter di `sparams`). Parameter tambahan apa pun di
+      # luar sparams membuat tanda tangan tidak cocok -> HTTP 403
+      # "Not success status code: 403" di PersistentHttpStream (log
+      # Lavalink 2026-12-11 07:58, track oI3U1v7Kxfs). Gejala di bot:
+      # lagu masuk antrean, tidak bersuara, hilang beberapa detik
+      # kemudian saat player mati karena exception.
+      #
+      # Format m4a (140, AAC dalam MP4) tidak terkena: LavaSrc
+      # mengunduhnya lewat jalur MpegAudioTrack biasa yang memakai
+      # header Range HTTP standar, bukan parameter query. Diukur:
+      # unduhan m4a utuh 3.293.866 byte dan ffprobe membaca durasi
+      # 203,476 detik. Fallback `/bestaudio` menjaga video yang tidak
+      # punya format m4a tetap bisa diputar.
+      #
+      # `--force-ipv4` mengikat URL yang diekstrak dan unduhannya ke
+      # keluarga IP yang sama: URL youtube memuat parameter `ip=` dari
+      # alamat yang mengekstrak, dan host googlevideo juga resolusi ke
+      # IPv6 yang tidak bisa dijangkau dari container ini.
+      customPlaybackArgs:
+        - "-q"
+        - "--no-warnings"
+        - "--force-ipv4"
+        - "-f"
+        - "bestaudio[ext=m4a]/bestaudio"
+        - "-J"
 
     lyrics-sources:
       lrcLib: true # lirik gratis tanpa kredensial, siap dipakai nanti
