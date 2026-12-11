@@ -73,7 +73,7 @@ const idMessages = {
   'config.valueNotSet': 'Belum diatur',
   'config.valueChannelMissing': 'Tidak ditemukan di server ini (ID {id})',
   'config.valueRoleMissing': 'Tidak ditemukan di server ini (ID {id})',
-  'config.channelNone': '— tidak ada —',
+  'config.channelNone': 'Tidak ada',
   'config.selectPlaceholder': 'Pilih…',
   'config.localeLabel': 'Bahasa halaman mengikuti bahasa server',
 
@@ -129,7 +129,7 @@ const idMessages = {
   'confirm.autoroleBot':
     'Setiap bot yang baru bergabung langsung mendapat role ini. Saat ini: {before}.',
   'confirm.logChannel':
-    'Seluruh riwayat audit — ban, warn, perubahan pengaturan — akan dikirim ke channel ini mulai sekarang. Catatan lama tidak ikut pindah. Saat ini: {before}.',
+    'Seluruh riwayat audit (ban, warn, perubahan pengaturan) akan dikirim ke channel ini mulai sekarang. Catatan lama tidak ikut pindah. Saat ini: {before}.',
   'confirm.stayChannel':
     'Bot akan menduduki voice channel ini dan tidak keluar otomatis lagi. Saat ini: {before}.',
   'confirm.moduleOff':
@@ -203,7 +203,7 @@ const enMessages: Record<DashboardMessageKey, string> = {
   'config.valueNotSet': 'Not set',
   'config.valueChannelMissing': 'Not found in this server (ID {id})',
   'config.valueRoleMissing': 'Not found in this server (ID {id})',
-  'config.channelNone': '— none —',
+  'config.channelNone': 'None',
   'config.selectPlaceholder': 'Pick…',
   'config.localeLabel': "This page follows the server's language",
 
@@ -256,7 +256,7 @@ const enMessages: Record<DashboardMessageKey, string> = {
   'confirm.autoroleBot':
     'Every bot that joins will immediately get this role. Currently: {before}.',
   'confirm.logChannel':
-    'The whole audit trail — bans, warns, setting changes — goes to this channel from now on. Older entries do not move. Currently: {before}.',
+    'The whole audit trail (bans, warns, setting changes) goes to this channel from now on. Older entries do not move. Currently: {before}.',
   'confirm.stayChannel':
     'The bot will sit in this voice channel and stop leaving on its own. Currently: {before}.',
   'confirm.moduleOff':

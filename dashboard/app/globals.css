@@ -580,7 +580,7 @@ input[type="checkbox"] {
   }
 
   .sidebar-link {
-    min-height: 36px;
+    min-height: 44px;
     padding: 0 12px;
     border-left: 0;
     border-bottom: 2px solid transparent;
@@ -911,8 +911,8 @@ input[type="checkbox"] {
 }
 
 .btn-sm {
-  min-height: 28px;
-  padding: 0 10px;
+  min-height: 32px;
+  padding: 0 12px;
   font-size: 12px;
 }
 
@@ -1204,7 +1204,17 @@ input[type="checkbox"] {
   max-width: 520px;
   padding: 24px;
   background: var(--surface);
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius-card);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+}
+
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
 }
 
 @media (max-width: 900px) {
@@ -1242,5 +1252,27 @@ input[type="checkbox"] {
   .music-hero {
     padding: 16px;
     gap: 16px;
+  }
+}
+
+/* Target sentuh 44px di bawah 900px: layar sempit selalu berarti jari, dan
+   R-03/R-39 menuntut minimum itu tanpa bergantung pada media pointer yang tidak
+   konsisten antar peramban. Diletakkan paling akhir agar menang urutan sumber
+   atas definisi dasar .chip/.btn-sm. */
+@media (max-width: 900px) {
+  .btn-sm,
+  .chip,
+  .topbar-back,
+  .guild-open,
+  .btn-ghost,
+  .btn-pill-primary,
+  .btn-pill-outline,
+  .sidebar-brand,
+  .play-btn {
+    min-height: 44px;
+  }
+
+  .play-btn {
+    width: 44px;
   }
 }

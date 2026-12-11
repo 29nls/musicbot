@@ -578,13 +578,28 @@ function ConfirmDialog(props: {
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const confirmRef = useRef<HTMLButtonElement | null>(null);
+
+  // Fokus pindah ke tombol konfirmasi saat dialog dibuka, dan Escape membatalkan.
+  // Tanpa ini pengguna keyboard tetap di halaman di belakang overlay: Tab berjalan
+  // melewati form yang tertutup, dan Escape tidak melakukan apa pun meski
+  // `aria-modal` mengklaim dialog itu modal.
+  useEffect(() => {
+    confirmRef.current?.focus();
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        props.onCancel();
+      }
+    }
+
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [props]);
+
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      data-testid="confirm-dialog"
-      className="overlay"
-    >
+    <div role="dialog" aria-modal="true" data-testid="confirm-dialog" className="overlay">
       <div className="dialog">
         <h3 className="section-title" style={{ marginBottom: 12 }}>{props.title}</h3>
         <ul style={{ paddingLeft: 18 }}>
@@ -592,11 +607,11 @@ function ConfirmDialog(props: {
             <li key={line}>{line}</li>
           ))}
         </ul>
-        <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 16 }}>
+        <div className="dialog-actions">
           <button type="button" onClick={props.onCancel} className="btn-ghost">
             {props.cancelLabel}
           </button>
-          <button type="button" onClick={props.onConfirm} className="btn-pill-primary">
+          <button ref={confirmRef} type="button" onClick={props.onConfirm} className="btn-pill-primary">
             {props.confirmLabel}
           </button>
         </div>
