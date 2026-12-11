@@ -123,11 +123,20 @@ plugins:
     # ffmpeg yang mengubah hasil yt-dlp menjadi stream untuk LavaPlayer. ffmpeg
     # dipasang di deploy/casaos/lavalink.Dockerfile.
     #
-    # Batas yang jujur: audionya tetap berasal dari YouTube, jadi ini bukan cara
-    # memenuhi permintaan "jangan pakai YouTube". Binernya juga harus ada di
-    # mesin yang menjalankan Lavalink — image Docker resmi Lavalink tidak
-    # memuatnya, jadi di sana ini perlu dipasang sendiri atau diarahkan ke biner
-    # di host lewat YTDLP_PATH.
+    # **Jangan hapus `--flat-playlist` dari customLoadArgs.** Ini sudah dicoba
+    # dan gagal. Argumen bawaan LavaSrc memakai `--flat-playlist`, dan itu wajib:
+    # hanya dalam mode flat yt-dlp mengisi `url` per entry. Tanpa flag itu,
+    # `url` bernilai null (yang ada hanya `webpage_url`), sehingga
+    # `YtdlpAudioSourceManager.parseVideo` menyusun `AudioTrackInfo` dengan
+    # `uri` null, dan LavaPlayer melempar NullPointerException di
+    # `DataOutputStream.writeUTF` saat meng-encode track.
+    #
+    # Terukur 11 Des 2026, `ytsearch10:lofi chill`:
+    #   --flat-playlist  -> url terisi, thumbnail null  -> encode OK
+    #   tanpa flag itu   -> url null,   thumbnail terisi -> NPE, /v4/loadtracks 500
+    #
+    # Artinya `thumbnail` null aman (LavaPlayer menulisnya dengan null check),
+    # sedangkan `uri` null tidak. Kesimpulannya: biarkan bawaan LavaSrc.
     ytdlp:
       path: "${YTDLP_PATH:yt-dlp}"
 

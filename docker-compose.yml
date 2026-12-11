@@ -161,11 +161,16 @@ services:
       YOUTUBE_REFRESH_TOKEN: ${YOUTUBE_REFRESH_TOKEN:-}
       # Jalur biner yt-dlp untuk sumber `lavasrc.sources.ytdlp` (pengambil audio
       # YouTube ketika klien youtube-plugin ditolak YouTube). Sengaja TIDAK
-      # dibaca dari .env: di dalam container nilainya harus `yt-dlp` dari PATH
-      # image, sementara .env biasanya berisi jalur Windows/macOS milik host.
+      # dibaca dari .env: di dalam container nilainya harus jalur image,
+      # sementara .env biasanya berisi jalur Windows/macOS milik host.
       # Image resmi Lavalink belum memuat yt-dlp (lihat README, bagian "Musik
       # tidak bisa dimuat").
-      YTDLP_PATH: yt-dlp
+      #
+      # Yang ditunjuk adalah WRAPPER, bukan biner aslinya. Wrapper itu memanggil
+      # /usr/bin/yt-dlp lalu mengisi `thumbnail` dari `thumbnails[0]`; tanpa itu
+      # LavaSrc 4.8.3 mengirim artworkUrl null dan LavaPlayer gagal meng-encode
+      # track. Lihat deploy/casaos/ytdlp-wrapper.sh.
+      YTDLP_PATH: /usr/local/bin/yt-dlp-lavasrc
       # Heap Lavalink. Naikkan (mis. -Xmx2G) kalau sering memutar lagu panjang.
       JAVA_TOOL_OPTIONS: -Xmx1G
     volumes:

@@ -47,6 +47,15 @@ USER root
 RUN apk add --no-cache python3 py3-pip ffmpeg \
  && python3 -m pip install --break-system-packages --no-cache-dir 'yt-dlp>=2026.08.19'
 
+# Wrapper yt-dlp: mengisi `thumbnail` dari `thumbnails[0]` sebelum JSON-nya
+# sampai ke LavaSrc. Lihat komentar di dalam skripnya untuk alasan lengkap --
+# singkatnya, LavaSrc 4.8.3 hanya membaca `thumbnail`, sementara mode
+# `--flat-playlist` (yang wajib untuk mengisi `url`) hanya mengisi
+# `thumbnails[]`. Tanpa wrapper ini `/v4/loadtracks` menjawab 500 dengan
+# NullPointerException dari LavaPlayer.
+COPY deploy/casaos/ytdlp-wrapper.sh /usr/local/bin/yt-dlp-lavasrc
+RUN chmod 0755 /usr/local/bin/yt-dlp-lavasrc
+
 # Plugin SoundCloud (soundy) karena sumber SoundCloud bawaan Lavalink sudah
 # rusak. Jar diambil dari rilis GitHub; Lavalink memuatnya dari plugins/.
 RUN mkdir -p /opt/Lavalink/plugins-bundled \
