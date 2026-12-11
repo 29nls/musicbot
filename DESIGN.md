@@ -4,8 +4,8 @@ Berlaku untuk `dashboard/`. Filter slop-nya ada di `.agents/skills/antislop/`;
 dokumen ini memberi arah, bukan aturan tambahan.
 
 Mode antislop sesi redesign ini: **after** (audit setelah selesai; user langsung
-memerintahkan eksekusi plan tanpa memilih mode, subagent tidak bertanya ke user,
-instruksi orkestrator Task HARMONY-LINKEDIN).
+memerintahkan eksekusi tanpa memilih mode, subagent tidak bertanya ke user,
+instruksi orkestrator Task HARMONY-SPOTIFY).
 
 ## Apa ini
 
@@ -15,99 +15,79 @@ konsumen. Orang datang untuk menyelesaikan satu hal lalu pergi.
 
 ## Posisi merek
 
-**Harmony terang di atas ground abu hangat, kartu putih berbatas tipis, satu biru
-primer per layar.** Referensi visual resmi: **linkedin.com** (halaman publik tamu).
-Landing publik langsung menampilkan kartu login (header tamu tipis + kartu putih
-terpusat), tanpa loader, tanpa gate, tanpa kanvas. Interior (`/servers/*`) memakai
-sistem kartu yang sama: permukaan putih di atas ground, tinta hampir hitam, biru
-primer hanya untuk aksi utama. Alasan satu baris: pekerjaan membaca form butuh
-permukaan terang yang kontrasnya tinggi, dan pola tamu referensi memang begitu.
+**Harmony gelap di atas ground hitam, panel dan kartu abu gelap, satu hijau
+primer per layar.** Referensi visual resmi: **open.spotify.com** (web player).
+Landing publik memakai pola layar masuk Spotify: ground hitam, kartu gelap
+terpusat, satu CTA hijau. Interior (`/servers/*`) memakai pola web player:
+sidebar 232px dan panel konten terpisah di atas ground hitam, kartu elevated
+`#1f1f1f`, aksi utama hijau `#1ed760`. Alasan satu baris: web player referensi
+adalah alat kerja gelap dengan hierarki aksi yang jelas, dan dashboard ini juga
+alat kerja, bukan halaman jualan.
 
-Izin user tercatat di plan redesign: menyalin teks, font, aset, WebGL, loader, dan
-age-gate referensi untuk pekerjaan ini. Untuk referensi ini izin itu_generalis_
-tidak terpakai sebagai berikut: font referensi adalah system stack (tidak ada file
-font untuk disalin), halaman tamu publik tidak punya WebGL, loader khusus tamu,
-atau age-gate, dan aset logo referensi adalah merek orang lain (tidak disalin;
-wordmark selalu teks merek sendiri "Harmony"). Lihat keputusan di bawah.
-
-**Dial: ENERGY 1 / RHYTHM 1 / MOTION 1.** Landing dan interior seragam, satu fokus
-per layar (kartu login; daftar server). Motion hanya hover/focus tombol dan
-skeleton musik yang sudah ada. Alasan: dashboard adalah alat kerja, bukan halaman
-yang menjual; referensi publiknya sendiri tenang dan utilitarian.
+**Dial: ENERGY 2 / RHYTHM 2 / MOTION 2.** Satu fokus per layar (kartu masuk;
+daftar server; form pengaturan), motion hanya hover/focus tombol, hover kartu,
+dan skeleton musik yang sudah ada. Alasan: hijau primer dan kartu gelap sudah
+memberi energi; menambah animasi lain akan mengalihkan dari pekerjaan.
 
 Alasan satu baris per keputusan visual utama:
 
 | Keputusan | Alasan |
 | --- | --- |
-| Ground `#f4f2ee` terang | background body terang halaman publik referensi, terukur Task 1 |
-| Biru primer `#0a66c2` satu per layar | hierarki aksi; turunan hover `#004182` terukur |
-| Tombol pill untuk aksi primer | radius komponen tombol referensi terukur (`.mqxknq`, 2.4rem) |
-| Kartu putih berbatas tipis + ring | permukaan kartu referensi: putih di atas ground, ring 1px `--mqxpm` |
-| Tipografi system-ui | satu-satunya family font CSS publik referensi (`--mqxb`) |
-| Tanpa loader/gate/canvas di landing | halaman tamu referensi tidak memilikinya; mengarangnya melanggar antislop |
+| Ground `#000000` | background root web player terukur (`background-color:#000` pada grid shell) |
+| Panel `#121212` | `--background-base` Encore terukur |
+| Kartu `#1f1f1f`, hover `#2a2a2a` | `--background-elevated-base` / `--background-elevated-highlight` terukur |
+| Satu hijau `#1ed760` untuk aksi primer | `--essential-bright-accent` terukur; teks hitam di atasnya kontras 10.94 |
+| Tombol pill penuh | `--encore-border-radius-rounded` = `9999px` terukur |
+| Kartu radius 8px | `--encore-corner-radius-larger-2` = `8px` terukur |
+| Sidebar 232px | `--left-sidebar-width: 232` terukur di CSS web player |
+| Tipografi fallback Spotify | `SpotifyMixUI` proprietary, hanya stack fallback yang diukur yang dipakai |
+| Tanpa loader/gate/kanvas di landing | layar masuk nyata adalah kartu OAuth; mengarang lapisan dekoratif melanggar antislop |
 
-## Angka referensi terukur (Task 1, curl 2026-12-10)
+## Angka referensi terukur (2026-12-11)
 
-Diambil ulang dari HTML/CSS live `https://www.linkedin.com/` dengan curl
-(UA Chrome), mengikuti `<link rel="stylesheet">` halaman hidup:
-`https://static.licdn.com/aero-v1/sc/h/assets/DuC9aCjz.css` (764677 byte).
-Halaman tamu: judul "Login atau Daftar | LinkedIn", H1 "Selamat datang di
-komunitas profesional Anda". Rantai `light-dark()` diselesaikan manual; nilai
-light adalah yang dipakai di bawah. Nilai live menang atas contoh plan:
-**ground `#f4f2ee` menggantikan contoh plan `#f6f4f4`** (tidak ditemukan di CSS
-live sesi ini), dan `--mqxrh` **ter-resolve** sebagai `.4rem` (bukan "not resolved").
+Diambil dengan curl (UA Chrome) dari halaman hidup `https://open.spotify.com/`
+dan stylesheet yang benar-benar dipakai halaman:
 
-- `--mqxb0` (body background) = `light-dark(var(--mqxbcs), var(--mqxa4z))`;
-  `--mqxbcs` = `#f4f2ee` adalah nilai light. Dark: `#000`.
-- `--mqxfl` (body color) = `light-dark(var(--mqxa4y), var(--mqxbdr))`;
-  `--mqxa4y` = `#000000e6` adalah nilai light. Dark: `#ffffffe6`.
-  `--ink` final adalah komposit alfa `#000000e6` di atas ground: `#181817`
-  (di atas putih: `#191919`). Nilai 8-digit tidak dipakai mentah karena token
-  Harmony adalah hex 6-digit yang dihitung kontrasnya.
-- `--mqxa5e` = `#0a66c2` (biru primer, literal; tidak ada alias lain yang
-  resolve ke nilai ini). `--mqxa5f` = `#004182` (biru kuat/hover).
-  Rantai primer aktual: `--mqxhx` = `light-dark(var(--mqxa5e), var(--mqxa44))`
-  dengan `--mqxa44` = `#71b7fb` (ramp dark); `--mqxhy`/`--mqxhz` =
-  `light-dark(var(--mqxa5f), var(--mqxa43))` dengan `--mqxa43` = `#aad6ff`.
-- Radius tombol primer: aturan `.mqxknq` memuat
-  `--mqxj60: var(--mqxhx)` (background light `#0a66c2`), `--mqxj64: var(--mqxez)`
-  (teks light `#fff`), `--mqxj7f: var(--mqxkn)`, `border-radius: var(--mqxj7f)`;
-  `--mqxkn` = `var(--mqxjx2)` = `2.4rem`; hover `.mqxknq:hover` memakai
-  `--mqxj61` = `--mqxhy` = light `#004182`. Pada root 16px, `--radius-pill`
-  final **24px adalah turunan** dari `2.4rem` dengan asumsi root 16px
-  (tanpa asumsi itu, 2.4rem pada root 16px adalah 38.4px; dashboard Harmony
-  memakai root browser default 16px, jadi 24px yang ditulis). Bukan angka
-  karangan: sumbernya aturan `.mqxknq` di atas.
-- Radius kartu: `--mqxrj` = `.8rem`; `--mqxrh` = `.4rem`;
-  `--mqxo6` = `var(--mqxrh)` dipakai aturan `.mqxae5 { border-radius: var(--mqxo6) }`.
-  `--radius-card` final 8px adalah pendekatan nyaman dari `.4rem` pada root 16px
-  (6.4px eksak); dicatat sebagai turunan, bukan klaim pengukuran eksak.
-- Shadow kartu: `--mqxpm` = `0px 0px 0px 1px var(--mqxc1)`, dipakai aturan
-  `.mqxgu3 { box-shadow: var(--mqxpm) }`; `--mqxc1` light = `#8c8c8c33`
-  (rgba(140,140,140,0.2)). Shadow kartu yang diimplementasikan adalah ring 1px
-  ini (`--card-ring`), **bukan** drop shadow blur contoh plan. Contoh plan
-  `0 2px 8px rgba(21,20,20,0.08)` tidak dipakai karena Task 1 menemukan ring
-  aktual.
-- Batas kartu: aturan `.mqxuf { border: 1px solid var(--mqxcv) }` ada, tetapi
-  `--mqxcv` light = `#000000bf` adalah utilitas umum yang terlalu kuat untuk
-  batas kartu interior. Gray ramp light terukur: `#fafafa`, `#f2f2f2`,
-  `#e4e4e4`, `#d1d1d1`, `#b2b2b2`, `#8c8c8c`, `#666`, `#424242`; permukaan
-  `--mqxbz` light = `#fff`, dark = `#1b1f23`. `--line` final `#e4e4e4` diambil
-  dari ramp terukur tersebut dan dicatat sebagai pilihan turunan dari ramp,
-  bukan klaim aturan border kartu langsung.
-- Teks sekunder: entri ramp `#666` (`--mqxbx` light) dipakai sebagai `--muted`
-  final; ia lulus kontras di bawah tanpa penggelapan selangkah. Contoh plan
-  `#5e5e5e` tidak dipakai karena ramp live menyediakan `#666`.
-- `--mqxb` (font-family) =
-  `system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, Oxygen, Cantarell, "Fira Sans", "Droid Sans", "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol"`;
-  `--mqxe` = `1.4rem`; `--mqxw` = `1.25`; font-weight terpakai 400/500/700.
-  Satu-satunya `@font-face` di CSS publik adalah VideoJS untuk player video;
-  tidak relevan dan tidak disalin.
-- Tombol sekunder referensi `.mqxkns`: background transparan, ring inset 1px,
-  radius sama `var(--mqxkn)`. Di Harmony tombol sekunder tetap netral
-  (`border var(--line)`, tinta `--ink`, transparan di atas kartu) bila memang
-  netral; biru dipakai hanya untuk satu aksi primer per layar dan tautan
-  header keluar yang setara visualnya dengan `.btn-pill-outline`.
+- `https://open.spotifycdn.com/cdn/build/web-player/web-player.2f43fda2.css`
+  (535601 byte).
+- `https://accounts.spotify.com/en/login` dengan
+  `https://accounts.scdn.co/authn-web/_next/static/css/770f76e9f1d3f942.css`
+  (227581 byte) sebagai pembanding layar masuk.
+
+Halaman `open.spotify.com` memakai `encore-dark-theme encore-layout-themes`.
+Nilai light/dark di bundle login tidak dipakai karena referensi aplikasi adalah
+web player yang gelap.
+
+- `--background-base` = `#121212` (nilai pertama, tema gelap).
+- `--background-highlight` = `#1f1f1f`;
+  `--background-elevated-base` = `#1f1f1f`;
+  `--background-elevated-highlight` = `#2a2a2a`;
+  `--background-elevated-press` = `#191919`;
+  `--background-press` = `#000`.
+- `--text-base` = `#fff`; `--text-subdued` = `#b3b3b3`;
+  `--text-positive` = `#1ed760`; `--text-negative` = `#f3727f`;
+  `--text-warning` = `#ffa42b`; `--text-announcement` = `#539df5`.
+- `--essential-bright-accent` = `#1ed760`;
+  `--essential-subdued` = `#7c7c7c`.
+- Radius: `--encore-border-radius-rounded` = `9999px`;
+  `--encore-corner-radius-larger-2` = `8px`;
+  `--encore-corner-radius-base` = `4px`.
+- Kontrol: `--encore-control-size-base` = `48px`;
+  `--encore-control-size-smaller` = `32px`.
+- Spacing: `--encore-spacing-tighter-2` = `8px`,
+  `--encore-spacing-base` = `16px`,
+  `--encore-spacing-looser-2` = `24px`,
+  `--encore-spacing-looser-3` = `32px`.
+- Shell: aturan panel kiri memuat `--left-sidebar-width: 232` dan
+  `border-radius: 8px`; grid shell memakai `padding: var(--panel-gap)` dengan
+  ground `#000`. Nilai `--panel-gap` diisi runtime dan tidak terbaca dari bundle
+  CSS, jadi jarak 8px di Harmony adalah pilihan implementasi yang mengikuti pola
+  panel terpisah, bukan klaim pengukuran langsung.
+- Font: `--encore-body-font-stack` memakai `SpotifyMixUI` (proprietary) lalu
+  `--fallback-fonts` = `Helvetica Neue, helvetica, arial, Hiragino Sans,
+  Hiragino Kaku Gothic ProN, Meiryo, MS Gothic, Apple Color Emoji,
+  Segoe UI Emoji, Noto Color Emoji`. Hanya stack fallback itu yang dipakai;
+  file font Spotify tidak disalin.
 
 ## Palet token final
 
@@ -116,110 +96,87 @@ warna. Komponen memakai `var(--...)`.
 
 | Token | Nilai | Sumber / peran |
 | --- | --- | --- |
-| `--bg` | `#f4f2ee` | `--mqxbcs`, background body light terukur |
-| `--surface` | `#ffffff` | permukaan kartu light (`--mqxbz` light `#fff`) |
-| `--ink` | `#181817` | komposit `#000000e6` di atas `--bg` |
-| `--accent` | `#0a66c2` | `--mqxa5e`, satu aksi primer per layar |
-| `--accent-hover` | `#004182` | `--mqxa5f`, hover/focus aksi primer |
-| `--accent-ink` | `#ffffff` | teks di atas tombol aksen (`--mqxez` light) |
-| `--accent-soft` | `#eef3f8` | latar hover tombol outline, turunan biru primer |
-| `--line` | `#e4e4e4` | border kartu/pemisah, entri gray ramp terukur |
-| `--card-ring` | `#8c8c8c33` | `--mqxc1` light; ring kartu `--mqxpm` |
-| `--muted` | `#666666` | teks sekunder, entri ramp `#666` terukur |
-| `--radius-card` | `8px` | turunan `.4rem` (`--mqxrh`) pada root 16px |
-| `--radius-pill` | `24px` | turunan `2.4rem` aturan tombol `.mqxknq` pada root 16px |
-| `--ok-bg`/`--ok-fg`/`--ok-line` | `#e6f4ea`/`#145c2e`/`#8fbc9a` | status berhasil (tidak berubah) |
-| `--warn-bg`/`--warn-fg` | `#fff4e0`/`#7a4a00` | status peringatan (tidak berubah) |
-| `--bad-bg`/`--bad-fg`/`--bad-line` | `#fdecec`/`#9b1c1c`/`#c97070` | status gagal (tidak berubah) |
+| `--bg` | `#000000` | ground root web player |
+| `--surface` | `#1f1f1f` | kartu elevated (`--background-elevated-base`) |
+| `--surface-2` | `#121212` | panel sidebar/konten (`--background-base`) |
+| `--surface-3` | `#2a2a2a` | hover kartu (`--background-elevated-highlight`) |
+| `--ink` | `#ffffff` | teks utama (`--text-base`) |
+| `--muted` | `#b3b3b3` | teks sekunder (`--text-subdued`) |
+| `--accent` | `#1ed760` | aksi primer (`--essential-bright-accent`) |
+| `--accent-hover` | `#3be477` | hover aksi primer (`--background-elevated-highlight` pada varian hijau) |
+| `--accent-press` | `#1abc54` | tekan aksi primer (`--background-press` pada varian hijau) |
+| `--accent-ink` | `#000000` | teks di atas hijau (kontras terukur) |
+| `--accent-soft` | `#14351f` | latar hover outline, turunan hijau |
+| `--line` | `#2a2a2a` | batas kartu/pemisah pasif |
+| `--line-strong` | `#7c7c7c` | batas kontrol (`--essential-subdued`) |
+| `--field-bg` | `#121212` | latar input/select/textarea |
+| `--card-ring` | `#ffffff14` | ring tipis kartu, turunan `--background-tinted` |
+| `--radius-card` | `8px` | `--encore-corner-radius-larger-2` |
+| `--radius-pill` | `9999px` | `--encore-border-radius-rounded` |
+| `--ok-bg`/`--ok-fg`/`--ok-line` | `#12351f`/`#7be3a4`/`#2f6f47` | status berhasil, gelap |
+| `--warn-bg`/`--warn-fg`/`--warn-line` | `#35260c`/`#ffc46b`/`#7a5a1e` | status peringatan, gelap |
+| `--bad-bg`/`--bad-fg`/`--bad-line` | `#371419`/`#ff9aa2`/`#7e2a33` | status gagal, gelap |
 
 ### Kontras terukur
 
-Dihitung dengan skrip luminansi WCAG dari nilai final di atas sebelum token
-ditulis (Task 3) dan dihitung ulang dari hex final (Task 9). Output aktual:
+Dihitung dengan skrip luminansi WCAG dari hex final sebelum token ditulis:
 
 ```text
-ink/bg 15.89
-ink/surface 17.77
-muted/bg 5.14
-muted/surface 5.74
-paper/accent 5.69
-accent-hover/paper 10.10
-accent/bg 5.09
-accent/surface 5.69
-ok-fg/ok-bg 7.11
-warn-fg/warn-bg 6.86
-bad-fg/bad-bg 7.14
-bad-fg/surface 8.15
+ink/panel 18.73
+ink/surface 16.48
+muted/panel 8.93
+muted/surface 7.86
+accent/panel 9.76
+accent/surface 8.59
+black/accent 10.94
+black/accent-hover 12.55
+ok-fg/ok-bg 8.60
+warn-fg/warn-bg 9.32
+bad-fg/bad-bg 8.14
+line-strong/panel 4.49
 ```
 
-Semua pasangan teks normal di atas >= 4,5:1. `--muted` `#666666` lulus di atas
-`--bg` (5,14) dan di atas `--surface` (5,74), jadi tidak ada penggelapan
-selangkah (`#525252`/`#404040`) yang dilakukan dan biru primer tidak diubah
-untuk mengakali kontras. Kalau nilai token berubah, hitung ulang tabel ini.
-
-## Ramp dark referensi (catatan, tidak diimplementasikan)
-
-Keputusan terang-saja: dashboard Harmony tidak punya toggle tema, dan
-menambahkannya adalah fitur spekulatif di luar redesign ini (AGENTS.md §2).
-Token diberi nilai light saja. Nilai dark berikut hanya konteks referensi
-(`light-dark()` lawan dari nilai light di atas), bukan kode:
-
-| Token referensi | Light | Dark (tidak diimplementasikan) |
-| --- | --- | --- |
-| body background `--mqxb0` | `#f4f2ee` | `#000` |
-| body color `--mqxfl` | `#000000e6` | `#ffffffe6` |
-| biru primer `--mqxhx` | `#0a66c2` | `#71b7fb` |
-| biru primer hover `--mqxhy` | `#004182` | `#aad6ff` |
-| permukaan `--mqxbz` | `#fff` | `#1b1f23` |
-| ring `--mqxc1` | `#8c8c8c33` | `#8c8c8c40` |
-
-Menyalakan ramp dark berarti token `light-dark()` plus audit kontras mode
-kedua; itu task terpisah bila user menginginkannya.
+Semua pasangan teks normal di atas >= 4,5:1. `--line` `#2a2a2a` hanya batas
+dekoratif kartu; batas kontrol memakai `--line-strong` supaya melewati 3:1
+terhadap panel. Kalau nilai token berubah, hitung ulang tabel ini.
 
 ## Tipografi
 
-Tidak ada aset font yang disalin: referensi memakai system stack, jadi izin
-user untuk font tidak terpakai (bukan pelanggaran; memang tidak ada yang perlu
-disalin). `--font-sans` di `globals.css` persis stack `--mqxb` referensi;
+Tidak ada aset font yang disalin. Referensi memakai family proprietary
+`SpotifyMixUI`, jadi `--font-sans` memakai stack fallback terukur:
+`"Helvetica Neue", helvetica, arial, "Hiragino Sans", ... sans-serif`.
 `--font-mono` adalah `ui-monospace` stack standar untuk label data teknis
-(badge, meta, catatan persetujuan), bukan dekorasi. Empat woff2 Santioni
-(`/fonts`, 167456 byte total: CharlesRosie 31960, GT-Era-Text-Light 46712,
-PPNikkeiMaru-Regular 43888, PPNikkeiMaru-Ultrabold 44896) dihapus dari repo;
-payload landing turun sebesar itu. Heading utama halaman memakai
-`var(--font-sans)` dengan bobot tegas yang sudah ada di komponen (700 pada
-wordmark, ukuran heading tidak berubah).
+(badge, meta, catatan persetujuan), bukan dekorasi. Heading halaman 32px/700
+dengan letter-spacing `-0.02em`; judul kartu 16px/700; teks isi 14px/400.
 
 ## Komponen khas
 
-- **Header tamu** (`.guest-header`): baris tipis permukaan putih berbatas bawah
-  `var(--line)`; wordmark teks "Harmony" biru tegas di kiri; satu tombol Masuk
-  `.btn-pill-outline` ke `/api/auth/login` di kanan. Alasan satu baris: pola
-  header tamu referensi menaruh identitas dan satu aksi masuk di satu baris.
-- **Kartu login** (`.login-card`): putih berbatas `var(--line)`, radius kartu,
-  ring `--card-ring`; judul, subjudul `--muted`, kotak error `role="alert"`,
-  satu CTA `.btn-pill-primary` blok penuh, catatan persetujuan mono kecil,
-  `EnvBadge`. Alasan: halaman tamu referensi adalah kartu login terpusat yang
-  langsung terlihat; satu aksi primer per layar.
-- **Tombol pill**: `.btn-pill-primary` biru `--accent` hover `--accent-hover`;
-  `.btn-pill-outline` hanya di header (Masuk/Keluar). Tombol sekunder interior
-  tetap netral berbingkai `--line` di atas putih/transparan, tidak dipaksa biru.
-  Alasan: pill adalah bahasa tombol referensi, tetapi satu biru per layar menjaga
-  hierarki aksi.
-- **Interior**: kartu putih (`--surface`) di atas ground `--bg`, batas
-  `var(--line)`, tinta `--ink`; header interior memakai pola header tamu
-  (wordmark `<span>`, bukan tautan palsu; form keluar POST tidak berubah);
-  judul halaman tetap heading di bawah header. Alasan: sistem kartu yang sama
-  membuat landing dan interior satu bahasa tanpa nav baru.
-- **Tanpa WebGL/loader/age-gate**: halaman tamu publik referensi tidak memilikinya.
-  Tiga izin itu dari user dengan demikian tidak terpakai untuk referensi ini;
-  mengarang WebGL "ala LinkedIn" akan melanggar aturan antislop (teknik visual
-  tanpa alasan). Landing adalah server-render penuh tanpa komponen client baru.
-
-Alasan pola visual (satu baris tiap teknik): header tipis + kartu terpusat adalah
-pola tamu referensi yang terbukti untuk satu aksi masuk; pill hanya pada tombol
-primer mengikuti radius tombol terukur `.mqxknq`; ring 1px mengikuti `--mqxpm`
-alih-alih bayangan mengarang; tampil terang-saja mengikuti keputusan plan
-(dashboard tidak punya toggle tema).
+- **App shell** (`.app-shell`): grid `232px minmax(0, 1fr)`, gap 8px, padding
+  8px di atas ground hitam. Sidebar dan panel konten sama-sama `#121212` dengan
+  radius 8px. Alasan: pola panel terpisah web player memisahkan navigasi dari
+  pekerjaan tanpa menambah header global.
+- **Sidebar** (`.app-sidebar`): wordmark teks "Harmony" (bukan aset logo),
+  nav ke tujuan nyata, dan form keluar POST di bawah. Item aktif memakai teks
+  putih, latar `#1f1f1f`, dan garis kiri hijau. Alasan: web player menandai
+  halaman aktif di sidebar, bukan dengan nav kedua.
+- **Topbar** (`.app-topbar`): baris 64px berbatas bawah `--line`, tautan kembali
+  berbentuk pill outline saat berada di dalam guild, dan tombol keluar yang
+  hanya tampil di mobile. Alasan: satu kontrol kembali yang nyata, bukan panah
+  mati.
+- **Layar masuk** (`.login-screen` + `.login-card`): ground hitam, kartu
+  `#121212` berbatas `--line`, judul 32px, satu CTA pill hijau penuh, error
+  `role="alert"`, catatan persetujuan mono, `EnvBadge`. Alasan: pola kartu
+  terpusat layar masuk Spotify, satu aksi primer.
+- **Daftar server** (`.guild-grid` + `.guild-card`): grid kartu
+  `minmax(220px, 1fr)`, ikon 96px radius 4px, nama, badge status, pill
+  "Buka pengaturan" di dalam satu tautan kartu. Server tanpa izin tetap tampil
+  sebagai kartu statis. Alasan: pola kartu library web player, dan status izin
+  tetap terlihat tanpa tautan palsu.
+- **Interior**: panel `#121212`, kartu kerja `#1f1f1f`, input `#121212` dengan
+  batas `--line-strong`, tombol simpan pill hijau, tombol sekunder outline.
+  Alasan: kontrol gelap referensi tetap terbaca tanpa mengubah alur form.
+- **Tanpa WebGL/loader/age-gate**: layar masuk referensi adalah form, bukan
+  halaman pemasaran. Mengarang lapisan dekoratif akan melanggar antislop.
 
 ## State yang wajib ada
 
@@ -227,8 +184,7 @@ alih-alih bayangan mengarang; tampil terang-saja mengikuti keputusan plan
   kosong. Jelaskan kenapa kosong dan langkah berikutnya (perilaku lama, tidak berubah).
 - **Memuat**: skeleton musik (satu-satunya gradien yang diizinkan, indikator
   memuat), tombol `disabled` saat `busy`. Landing tidak punya loader karena
-  referensi tamu tidak punya loader dan kontennya server-render sinkrous dengan
-  pemeriksaan sesi.
+  kontennya server-render sinkron dengan pemeriksaan sesi.
 - **Gagal**: error login `role="alert"` di kartu (token `--bad-*`), notice status
   interior, satu langkah yang bisa dilakukan.
 - **Hanya baca**: saat Discord tidak menjawab, form tetap tampil, kontrol
@@ -237,52 +193,46 @@ alih-alih bayangan mengarang; tampil terang-saja mengikuti keputusan plan
 ## Teks dan suara
 
 - Bahasa mengikuti katalog `dashboard/lib/messages.ts` (`id` dan `en`); teks
-  landing memakai kunci `login.*` yang sama, tidak ada string Bahasa Indonesia
-  hardcode di komponen baru.
-- Kunci `gate.*` (16 entri, id+en) kini **yatim**: tidak ada pemakai di
-  `dashboard/app`/`dashboard/components` setelah komponen gate dihapus.
-  Dibiarkan di katalog sesuai plan (menghapus kunci terjemahan adalah perubahan
-  i18n terpisah; test paritas dapat menguncinya). Utang tercatat di laporan Task 10.
-- Tanpa em dash (`—`) di teks UI. Tanpa statistik atau testimonial palsu.
+  landing memakai kunci `login.*`, navigasi memakai `nav.*`.
+- Kunci `gate.*` (16 entri, id+en) masih yatim: tidak ada pemakai di
+  `dashboard/app`/`dashboard/components`. Dibiarkan sesuai keputusan redesign
+  sebelumnya; menghapusnya adalah perubahan i18n terpisah.
+- Tanpa em dash di teks UI. Tanpa statistik atau testimonial palsu.
 - Tanpa kata pemasaran: seamless, powerful, revolusioner, AI-powered.
 - Nama modul dan field memakai katalog bot, supaya dashboard dan `/config`
   tidak berbeda kalimat.
 
 ## Yang dilarang
 
-Palet Santioni lama (`#1d1d1d`, `#c82924` sebagai aksen merah, `#f3f1e9`, `#121212`,
-`#d8d2c4]`, token `--stage`/`--line-strong`/`--font-display`/`--muted-on-dark`),
-palet Continuance lama, hex warna di luar blok `:root` (satu-satunya pengecualian
-lama nilai gambar `HeroCanvas` kini hilang bersama komponennya), em dash di teks
-UI, kontrol mati atau tautan tanpa tujuan, angka tanpa sumber, gradien permukaan
-dekoratif, glassmorphism, glow, bayangan besar, dan aset logo/favicon referensi
-(teks merek sendiri saja).
+Palet LinkedIn (`#f4f2ee`, `#0a66c2`, `#181817`, `#e4e4e4`), palet Santioni lama,
+hex warna di luar blok `:root`, em dash di teks UI, kontrol mati atau tautan
+tanpa tujuan, angka tanpa sumber, gradien permukaan dekoratif, glassmorphism,
+glow, bayangan besar, dan aset logo/favicon/font referensi (teks merek sendiri
+saja). Dark-only adalah keputusan sadar: tidak ada toggle tema karena dashboard
+belum punya preferensi tema dan menambahkannya adalah fitur spekulatif
+(AGENTS.md §2).
 
 ## Mobile
 
-Di bawah 720px semua menjadi satu kolom. Grid `auto-fit, minmax(260px, 1fr)`
-dan `.music-grid` (media query 820px) runtuh sendiri; kartu login `maxWidth 480`
-dengan padding tepi 20px tidak overflow pada lebar kecil secara kode (margin
-auto + padding). Belum pernah diperiksa visual di perangkat nyata; klaim mobile
-hanya sampai kode dan media query yang terverifikasi, dinyatakan NOT TESTED di
-laporan Task 10.
+Di bawah 900px shell menjadi satu kolom: sidebar berubah menjadi baris horizontal
+dengan wordmark dan nav, panel konten kehilangan radius, dan tombol keluar pindah
+ke topbar. Di bawah 820px `.music-grid` menjadi satu kolom; di bawah 560px grid
+server menjadi satu kolom dan padding kartu masuk mengecil. Belum pernah
+diperiksa visual di perangkat nyata; klaim mobile hanya sampai kode dan media
+query yang terverifikasi, dinyatakan NOT TESTED di laporan.
 
 ## Status implementasi
 
-Sudah sesuai (Task 0-10 HARMONY-LINKEDIN): token `:root` LinkedIn tunggal,
-layout system-ui tanpa `localFont`, empat woff2 Santioni dihapus, landing publik
-header tamu + kartu login, empat komponen Santioni landing dihapus
-(`LandingGate`, `EntryGate`, `Loader`, `HeroCanvas`), interior tertokenkan ulang
-ke kartu LinkedIn (grep hex/token Santioni = BERSIH), header interior pola header
-tamu dengan form keluar POST utuh, kontras terukur pada tabel di atas, kunci
-`gate.*` yatim di katalog.
+Sudah sesuai (HARMONY-SPOTIFY Phase 1): token `:root` Spotify tunggal, layout
+tanpa wrapper max-width, app shell sidebar 232px, landing kartu gelap, daftar
+server berbentuk grid kartu, semua halaman interior dibungkus shell, kontras
+terukur pada tabel di atas.
 
 Belum sesuai / batasan sadar:
 
-- Visual mobile dan OAuth/playback end-to-end belum diuji di lingkungan ini
-  (tanpa Docker, Redis, Lavalink lokal); dinyatakan NOT TESTED, bukan PASS.
-- Ramp dark referensi tidak diimplementasikan (keputusan terang-saja di atas).
-- `--accent-soft` dan pilihan gray `--line` adalah turunan bertanda di tabel
-  token; radius pill/kartu adalah turunan rem terukur pada root 16px seperti
-  dicatat. Bila root dokumen berubah, hitung ulang turunannya.
-- Kunci i18n `gate.*` yatim menunggu task i18n terpisah bila ingin dibersihkan.
+- Visual mobile, OAuth, dan playback end-to-end belum diuji di lingkungan ini
+  (tanpa Redis/Lavalink lokal); dinyatakan NOT TESTED, bukan PASS.
+- Phase 2 (kartu section `ConfigForm`, kartu now-playing `MusicDashboard`) masih
+  memakai token gelap tetapi belum dirapikan menjadi kartu penuh.
+- Nilai `--panel-gap` referensi tidak terbaca dari bundle CSS; gap 8px adalah
+  pilihan implementasi seperti dicatat di atas.

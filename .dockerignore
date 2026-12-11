@@ -15,3 +15,15 @@ backups
 *.md
 dashboard/README.md
 *.log
+
+# Hasil build Next.js: dibuat ulang di dalam image, dan 238 MB konteks build
+# hanya memperlambat `COPY` tanpa pernah dipakai. `.next` yang ikut terkirim
+# juga bisa menimpa hasil build segar di stage build.
+dashboard/.next
+dashboard/next-env.d.ts
+*.tsbuildinfo
+
+# Prisma Client di-generate di stage `prisma-client`, bukan disalin dari host.
+# Kalau direktori ini ikut konteks, `COPY src ./src` akan bertabrakan dengan
+# hasil generate di stage build ("cannot replace to directory ... with file").
+src/generated

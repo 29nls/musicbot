@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import type { Metadata } from 'next';
@@ -6,6 +6,7 @@ import { toLocale } from '@bot/modules/i18n/types.js';
 import { dashboardTranslator } from '@/lib/messages.js';
 import { readSessionOrDev } from '@/lib/sessionRoute.js';
 import { listManageableGuilds } from '@/app/guilds.js';
+import { AppShell } from '@/components/AppShell.js';
 
 export const metadata: Metadata = { title: 'Pilih server | Harmony' };
 export const dynamic = 'force-dynamic';
@@ -37,41 +38,11 @@ export default async function ServersPage() {
   const unavailable = t('error.unknownBody');
 
   return (
-    <main>
-      <header
-        className="guest-header"
-        style={{
-          display: 'flex',
-          alignItems: 'baseline',
-          justifyContent: 'space-between',
-          gap: 16,
-          flexWrap: 'wrap',
-          marginBottom: 8,
-        }}
-      >
-        <span style={{ fontWeight: 700, fontSize: 20, color: 'var(--accent)' }}>Harmony</span>
-        <form action="/api/auth/logout" method="post">
-          <button type="submit" className="btn-pill-outline">
-            {t('action.signOut')}
-          </button>
-        </form>
+    <AppShell active="servers">
+      <header className="page-head">
+        <h1 className="page-title">{t('guilds.title')}</h1>
+        <p className="page-subtitle">{t('guilds.subtitle')}</p>
       </header>
-
-      <h1
-        style={{
-          fontSize: 36,
-          lineHeight: 1.08,
-          letterSpacing: '-0.02em',
-          fontFamily: 'var(--font-sans)',
-          marginTop: 16,
-          marginBottom: 4,
-        }}
-      >
-        {t('guilds.title')}
-      </h1>
-      <p style={{ color: 'var(--muted)', margin: 0, fontSize: 13, fontFamily: 'var(--font-mono)' }}>
-        {t('guilds.subtitle')}
-      </p>
 
       {guilds === null ? (
         <Notice tone="warn">{unavailable}</Notice>
@@ -82,140 +53,70 @@ export default async function ServersPage() {
           {t('guilds.emptyHint')}
         </Notice>
       ) : (
-        <ul style={{ listStyle: 'none', padding: 0, margin: '24px 0 0', display: 'grid', gap: 10 }}>
+        <ul className="guild-grid">
           {guilds.map((guild) => (
-            <li
-              key={guild.id}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 12,
-                padding: '12px 14px',
-                border: '1px solid var(--line)',
-                borderRadius: 'var(--radius-card)',
-                background: 'var(--surface)',
-              }}
-            >
-              <GuildIcon icon={guild.icon} name={guild.name} />
-              <span style={{ flex: 1, fontWeight: 600 }}>{guild.name}</span>
-
+            <li key={guild.id}>
               {guild.verdict === 'allowed' ? (
-                <>
-                  <Badge tone="ok">{t('guilds.badgeCanManage')}</Badge>
-                  <Link
-                    href={`/servers/${guild.id}`}
-                    style={{ ...buttonStyle, textDecoration: 'none', background: 'var(--accent)', color: 'var(--accent-ink)' }}
-                  >
-                    {t('guilds.open')}
-                  </Link>
-                </>
-              ) : null}
-
-              {guild.verdict === 'denied' ? <Badge tone="muted">{t('guilds.badgeNoAccess')}</Badge> : null}
-
-              {guild.verdict === 'unknown' ? <Badge tone="warn">?</Badge> : null}
+                <Link href={`/servers/${guild.id}`} className="guild-card">
+                  <GuildIcon icon={guild.icon} name={guild.name} />
+                  <span className="guild-name">{guild.name}</span>
+                  <span className="guild-meta">
+                    <Badge tone="ok">{t('guilds.badgeCanManage')}</Badge>
+                    <span className="btn-pill-primary guild-open">{t('guilds.open')}</span>
+                  </span>
+                </Link>
+              ) : (
+                <div className="guild-card guild-card-static">
+                  <GuildIcon icon={guild.icon} name={guild.name} />
+                  <span className="guild-name">{guild.name}</span>
+                  <span className="guild-meta">
+                    {guild.verdict === 'denied' ? (
+                      <Badge tone="muted">{t('guilds.badgeNoAccess')}</Badge>
+                    ) : (
+                      <Badge tone="warn">?</Badge>
+                    )}
+                  </span>
+                </div>
+              )}
             </li>
           ))}
         </ul>
       )}
-      <footer style={{ marginTop: 32, color: 'var(--muted)', fontFamily: 'var(--font-mono)', fontSize: 12 }}>
-        Harmony Dashboard
-      </footer>
-    </main>
+    </AppShell>
   );
 }
-
-const buttonStyle: CSSProperties = {
-  background: 'transparent',
-  color: 'var(--ink)',
-  border: '1px solid var(--line)',
-  borderRadius: 'var(--radius-pill)',
-  padding: '8px 16px',
-  font: 'inherit',
-  cursor: 'pointer',
-};
 
 function GuildIcon({ icon, name }: { icon: string | null; name: string }) {
   if (!icon) {
     return (
-      <span
-        aria-hidden
-        style={{
-          width: 32,
-          height: 32,
-          borderRadius: '50%',
-          background: 'var(--surface)',
-          display: 'grid',
-          placeItems: 'center',
-          fontSize: 14,
-        }}
-      >
+      <span aria-hidden className="guild-icon">
         {name.slice(0, 1).toUpperCase()}
       </span>
     );
   }
 
-  // Gambar dari CDN Discord adalah aset eksternal; `unoptimized` + `<img>`
-  // biasa dipakai karena `next/image` akan mem-proxy-nya lewat server dashboard
-  // yang tidak punya alasan untuk menambah satu outing HTTP per guild.
+  // Gambar dari CDN Discord adalah aset eksternal; `<img>` biasa dipakai karena
+  // `next/image` akan mem-proxy-nya lewat server dashboard yang tidak punya
+  // alasan untuk menambah satu outing HTTP per guild.
   return (
-    // `<img>` biasa dipakai, bukan `next/image`: asetnya dari CDN Discord dan
-    // mem-proxy-nya berarti satu permintaan HTTP keluar per guild yang tampil.
     <img
-      src={`https://cdn.discordapp.com/icons/${icon}.png?size=64`}
+      src={`https://cdn.discordapp.com/icons/${icon}.png?size=128`}
       alt=""
-      width={32}
-      height={32}
-      style={{ borderRadius: '50%' }}
+      width={96}
+      height={96}
+      className="guild-icon"
     />
   );
 }
 
 function Badge({ tone, children }: { tone: 'ok' | 'warn' | 'muted'; children: ReactNode }) {
-  const colors = {
-    ok: { bg: 'var(--ok-bg)', fg: 'var(--ok-fg)', border: 'var(--ok-line)' },
-    warn: { bg: 'var(--warn-bg)', fg: 'var(--warn-fg)', border: 'var(--warn-fg)' },
-    muted: { bg: 'var(--surface)', fg: 'var(--muted)', border: 'var(--line)' },
-  }[tone];
-
-  return (
-    <span
-      style={{
-        background: colors.bg,
-        color: colors.fg,
-        border: `1px solid ${colors.border}`,
-        borderRadius: 999,
-        padding: '3px 10px',
-        fontSize: 12,
-        fontFamily: 'var(--font-mono)',
-        whiteSpace: 'nowrap',
-      }}
-    >
-      {children}
-    </span>
-  );
+  return <span className={`badge badge-${tone}`}>{children}</span>;
 }
 
 function Notice({ tone, children }: { tone: 'warn' | 'info'; children: ReactNode }) {
-  const colors =
-    tone === 'warn'
-      ? { bg: 'var(--warn-bg)', fg: 'var(--warn-fg)', border: 'var(--warn-fg)' }
-      : { bg: 'var(--bg)', fg: 'var(--muted)', border: 'var(--line)' };
-
   return (
-    <div
-      role={tone === 'warn' ? 'alert' : undefined}
-      style={{
-        marginTop: 24,
-        background: colors.bg,
-        color: colors.fg,
-        border: `1px solid ${colors.border}`,
-        borderRadius: 10,
-        padding: '14px 16px',
-      }}
-    >
+    <div role={tone === 'warn' ? 'alert' : undefined} className={`notice notice-${tone}`}>
       {children}
     </div>
   );
 }
-

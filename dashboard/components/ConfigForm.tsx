@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
 import type { Locale } from '@bot/modules/i18n/types.js';
 import type { ModulesEnabled } from '@bot/modules/config/types.js';
 import {
@@ -322,74 +321,73 @@ export function ConfigForm(props: ConfigFormProps) {
   }
 
   return (
-    <div style={{ display: 'grid', gap: 20, marginTop: 20 }}>
+    <div className="config-form">
       {result ? (
         <div ref={resultRef} tabIndex={-1} style={{ outline: 'none' }}>
           <ResultBox tone={result.tone} title={result.title} lines={result.lines} />
         </div>
       ) : null}
 
-      <section>
-        <h2 style={sectionTitle}>{labels.values}</h2>
-        <div style={gridStyle}>
-          {DASHBOARD_VALUE_FIELDS.map((field) => (
-            <Field
-              key={field.patchKey}
-              field={field}
-              value={draft[field.patchKey]}
-              options={field.kind === 'role' ? roles : channels}
-              labels={labels}
-              t={t}
-              disabled={readOnly || busy}
-              error={fieldIssues[field.patchKey] ?? null}
-              changed={changedKeys.includes(field.patchKey)}
-              onChange={(value) => setField(field.patchKey, value)}
-            />
-          ))}
+      <section className="music-section">
+        <div className="section-head">
+          <h2 className="section-title">{labels.values}</h2>
         </div>
-      </section>
-
-      <section>
-        <h2 style={sectionTitle}>{labels.modules}</h2>
-        <p
-          style={{
-            color: 'var(--muted)',
-            fontSize: 12,
-            fontFamily: 'var(--font-mono)',
-            marginTop: -4,
-          }}
-        >
-          {labels.modulesHint}
-        </p>
-        <div style={{ display: 'grid', gap: 8 }}>
-          {DASHBOARD_MODULES.map((module) => (
-            <label
-              key={module.moduleKey}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                padding: '10px 12px',
-                border: `1px solid ${changedKeys.includes(`modules.${module.moduleKey}`) ? 'var(--warn-fg)' : 'var(--line)'}`,
-                borderRadius: 8,
-                background: 'var(--surface)',
-                cursor: readOnly ? 'not-allowed' : 'pointer',
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={draft.modules[module.moduleKey]}
-                disabled={readOnly}
-                onChange={(event) => setModule(module.moduleKey, event.target.checked)}
+        <div className="settings-card">
+          <div className="settings-grid">
+            {DASHBOARD_VALUE_FIELDS.map((field) => (
+              <Field
+                key={field.patchKey}
+                field={field}
+                value={draft[field.patchKey]}
+                options={field.kind === 'role' ? roles : channels}
+                labels={labels}
+                t={t}
+                disabled={readOnly || busy}
+                error={fieldIssues[field.patchKey] ?? null}
+                changed={changedKeys.includes(field.patchKey)}
+                onChange={(value) => setField(field.patchKey, value)}
               />
-              <span>{labels.moduleLabels[module.moduleKey]}</span>
-            </label>
-          ))}
+            ))}
+          </div>
         </div>
       </section>
 
-      <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-        <button type="button" onClick={onSaveClick} disabled={busy || readOnly} style={{ ...primaryButton, opacity: busy || readOnly ? 0.6 : 1 }}>
+      <section className="music-section">
+        <div className="section-head">
+          <h2 className="section-title">{labels.modules}</h2>
+          <span className="section-note">{labels.modulesHint}</span>
+        </div>
+        <div className="settings-card">
+          <div className="settings-grid">
+            {DASHBOARD_MODULES.map((module) => {
+              const changed = changedKeys.includes(`modules.${module.moduleKey}`);
+              return (
+                <label
+                  key={module.moduleKey}
+                  className={changed ? 'toggle-row changed' : 'toggle-row'}
+                  style={{ cursor: readOnly ? 'not-allowed' : 'pointer' }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={draft.modules[module.moduleKey]}
+                    disabled={readOnly}
+                    onChange={(event) => setModule(module.moduleKey, event.target.checked)}
+                  />
+                  <span>{labels.moduleLabels[module.moduleKey]}</span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      <div className="save-bar">
+        <button
+          type="button"
+          onClick={onSaveClick}
+          disabled={busy || readOnly}
+          className="btn-pill-primary"
+        >
           {busy ? labels.saving : labels.save}
         </button>
         <button
@@ -399,10 +397,15 @@ export function ConfigForm(props: ConfigFormProps) {
             setResult(null);
           }}
           disabled={busy || changedKeys.length === 0}
-          style={secondaryButton}
+          className="btn-ghost"
         >
           {labels.discard}
         </button>
+        {changedKeys.length > 0 ? (
+          <span className="section-note">
+            {changedKeys.length} perubahan belum disimpan
+          </span>
+        ) : null}
       </div>
 
       {confirming ? (
@@ -451,9 +454,10 @@ function Field(props: {
   const missing = isSelect && value !== '' && !options.some((option) => option.id === value);
 
   return (
-    <div style={{ display: 'grid', gap: 6 }}>
-      <label htmlFor={`field-${field.patchKey}`} style={{ fontWeight: 600, fontSize: 14 }}>
-        {labels.fieldLabels[field.patchKey]} {changed ? <span style={{ color: 'var(--warn-fg)' }}>•</span> : null}
+    <div className="field">
+      <label htmlFor={`field-${field.patchKey}`} className="field-label">
+        {labels.fieldLabels[field.patchKey]}
+        {changed ? <span style={{ color: 'var(--accent)' }}> •</span> : null}
       </label>
 
       {isSelect ? (
@@ -463,7 +467,6 @@ function Field(props: {
           disabled={disabled}
           aria-describedby={`field-help-${field.patchKey}${error ? ` field-error-${field.patchKey}` : ''}`}
           onChange={(event) => onChange(event.target.value)}
-          style={inputStyle}
         >
           <option value="">{labels.channelNone}</option>
           {missing ? <option value={value}>{`${value}: ${t('config.valueChannelMissing', { id: value })}`}</option> : null}
@@ -482,7 +485,6 @@ function Field(props: {
           disabled={disabled}
           aria-describedby={`field-help-${field.patchKey}${error ? ` field-error-${field.patchKey}` : ''}`}
           onChange={(event) => onChange(event.target.value)}
-          style={inputStyle}
         >
           {labels.locales.map((option) => (
             <option key={option.code} value={option.code}>
@@ -503,7 +505,6 @@ function Field(props: {
           disabled={disabled}
           aria-describedby={`field-help-${field.patchKey}${error ? ` field-error-${field.patchKey}` : ''}`}
           onChange={(event) => onChange(event.target.value)}
-          style={inputStyle}
         />
       ) : null}
 
@@ -516,30 +517,24 @@ function Field(props: {
           disabled={disabled}
           aria-describedby={`field-help-${field.patchKey}${error ? ` field-error-${field.patchKey}` : ''}`}
           onChange={(event) => onChange(event.target.value)}
-          style={{ ...inputStyle, resize: 'vertical' }}
+          style={{ resize: 'vertical' }}
         />
       ) : null}
 
-      <small
-        id={`field-help-${field.patchKey}`}
-        style={{
-          color: 'var(--muted)',
-          fontSize: 12,
-          fontFamily: 'var(--font-mono)',
-        }}
-      >
+      <small id={`field-help-${field.patchKey}`} className="field-help">
         {t(field.helpKey)}
         {field.min !== undefined ? ` (${field.min}–${field.max})` : ''}
         {field.maxLength !== undefined ? ` (≤ ${field.maxLength})` : ''}
       </small>
       {error ? (
-        <small id={`field-error-${field.patchKey}`} role="alert" style={{ color: 'var(--bad-fg)' }}>
+        <small id={`field-error-${field.patchKey}`} role="alert" className="field-error">
           {error}
         </small>
       ) : null}
     </div>
   );
 }
+
 
 function failureLines(payload: SaveResponse, labels: FormLabels): string[] {
   const byReason: Record<string, string> = {
@@ -556,16 +551,12 @@ function failureLines(payload: SaveResponse, labels: FormLabels): string[] {
 }
 
 function ResultBox({ tone, title, lines }: { tone: 'ok' | 'bad'; title: string; lines: string[] }) {
-  const colors =
-    tone === 'ok'
-      ? { bg: 'var(--ok-bg)', fg: 'var(--ok-fg)', border: 'var(--ok-line)' }
-      : { bg: 'var(--bad-bg)', fg: 'var(--bad-fg)', border: 'var(--bad-line)' };
-
   return (
     <div
       role={tone === 'ok' ? 'status' : 'alert'}
       data-testid={tone === 'ok' ? 'save-result-ok' : 'save-result-error'}
-      style={{ background: colors.bg, border: `1px solid ${colors.border}`, color: colors.fg, borderRadius: 10, padding: '12px 14px' }}
+      className={`notice ${tone === 'ok' ? 'notice-ok' : 'notice-bad'}`}
+      style={{ marginTop: 0 }}
     >
       <strong>{title}</strong>
       {lines.length > 0 ? (
@@ -587,25 +578,40 @@ function ConfirmDialog(props: {
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const confirmRef = useRef<HTMLButtonElement | null>(null);
+
+  // Fokus pindah ke tombol konfirmasi saat dialog dibuka, dan Escape membatalkan.
+  // Tanpa ini pengguna keyboard tetap di halaman di belakang overlay: Tab berjalan
+  // melewati form yang tertutup, dan Escape tidak melakukan apa pun meski
+  // `aria-modal` mengklaim dialog itu modal.
+  useEffect(() => {
+    confirmRef.current?.focus();
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        props.onCancel();
+      }
+    }
+
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [props]);
+
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      data-testid="confirm-dialog"
-      style={{ position: 'fixed', inset: 0, background: 'rgba(24, 24, 23, 0.45)', display: 'grid', placeItems: 'center', padding: 20 }}
-    >
-      <div style={{ background: 'var(--surface)', border: '1px solid var(--warn-fg)', borderRadius: 'var(--radius-card)', padding: 20, maxWidth: 520 }}>
-        <h3 style={{ marginTop: 0 }}>{props.title}</h3>
+    <div role="dialog" aria-modal="true" data-testid="confirm-dialog" className="overlay">
+      <div className="dialog">
+        <h3 className="section-title" style={{ marginBottom: 12 }}>{props.title}</h3>
         <ul style={{ paddingLeft: 18 }}>
           {props.lines.map((line) => (
             <li key={line}>{line}</li>
           ))}
         </ul>
-        <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 16 }}>
-          <button type="button" onClick={props.onCancel} style={secondaryButton}>
+        <div className="dialog-actions">
+          <button type="button" onClick={props.onCancel} className="btn-ghost">
             {props.cancelLabel}
           </button>
-          <button type="button" onClick={props.onConfirm} style={primaryButton}>
+          <button ref={confirmRef} type="button" onClick={props.onConfirm} className="btn-pill-primary">
             {props.confirmLabel}
           </button>
         </div>
@@ -613,48 +619,3 @@ function ConfirmDialog(props: {
     </div>
   );
 }
-
-const sectionTitle: CSSProperties = {
-  fontSize: 20,
-  margin: 0,
-  marginBottom: 10,
-  letterSpacing: '-0.015em',
-  fontFamily: 'var(--font-sans)',
-};
-
-const gridStyle: CSSProperties = {
-  display: 'grid',
-  gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-  gap: 18,
-};
-
-const inputStyle: CSSProperties = {
-  background: 'var(--surface)',
-  color: 'var(--ink)',
-  border: '1px solid var(--line)',
-  borderRadius: 8,
-  padding: '8px 10px',
-  font: 'inherit',
-  width: '100%',
-};
-
-const primaryButton: CSSProperties = {
-  background: 'var(--accent)',
-  color: 'var(--accent-ink)',
-  border: 'none',
-  borderRadius: 'var(--radius-pill)',
-  padding: '10px 24px',
-  font: 'inherit',
-  fontWeight: 600,
-  cursor: 'pointer',
-};
-
-const secondaryButton: CSSProperties = {
-  background: 'var(--surface)',
-  color: 'var(--ink)',
-  border: '1px solid var(--line)',
-  borderRadius: 'var(--radius-pill)',
-  padding: '10px 16px',
-  font: 'inherit',
-  cursor: 'pointer',
-};

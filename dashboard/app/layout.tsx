@@ -7,20 +7,15 @@ export const metadata: Metadata = {
   description: 'Melihat dan mengubah konfigurasi bot Harmony untuk server Discord Anda.',
 };
 
+/**
+ * Body tanpa style inline: `margin`, `font-family`, `background`, `color`, dan
+ * `line-height` sudah ditetapkan di `globals.css`. Dua sumber untuk properti yang
+ * sama berarti perubahan token di CSS bisa kalah oleh inline style tanpa terlihat.
+ */
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="id">
-      <body
-        style={{
-          margin: 0,
-          fontFamily: 'var(--font-sans)',
-          background: 'var(--bg)',
-          color: 'var(--ink)',
-          lineHeight: 1.5,
-        }}
-      >
-        <div style={{ maxWidth: 960, margin: '0 auto', padding: '32px 20px 64px' }}>{children}</div>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }
