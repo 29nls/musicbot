@@ -37,6 +37,12 @@ const idMessages = {
   'login.failed': 'Gagal masuk. Silakan coba lagi.',
   'login.staleState': 'Sesi login sudah kedaluwarsa. Silakan ulangi dari awal.',
 
+  // ── Navigasi shell ────────────────────────────────────────────────────────
+  'nav.label': 'Navigasi utama',
+  'nav.serverList': 'Daftar server',
+  'nav.settings': 'Pengaturan',
+  'nav.music': 'Musik',
+
   // ── Gerbang masuk landing ──────────────────────────────────────────────────
   'gate.headingTop': 'SELAMAT DATANG',
   'gate.headingBottom': 'DI HARMONY',
@@ -164,6 +170,11 @@ const enMessages: Record<DashboardMessageKey, string> = {
     'The dashboard only asks permission to know who you are and which servers you are in. Manage Server is still read straight from Discord every time you save.',
   'login.failed': 'Sign-in failed. Please try again.',
   'login.staleState': 'This sign-in link has expired. Please start over.',
+
+  'nav.label': 'Main navigation',
+  'nav.serverList': 'Server list',
+  'nav.settings': 'Settings',
+  'nav.music': 'Music',
 
   'gate.headingTop': 'WELCOME',
   'gate.headingBottom': 'TO HARMONY',

@@ -19,7 +19,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           lineHeight: 1.5,
         }}
       >
-        <div style={{ maxWidth: 960, margin: '0 auto', padding: '32px 20px 64px' }}>{children}</div>
+        {children}
       </body>
     </html>
   );

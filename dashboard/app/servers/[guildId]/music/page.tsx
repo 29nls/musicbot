@@ -1,12 +1,11 @@
 import { redirect } from 'next/navigation';
-import Link from 'next/link';
-import type { CSSProperties } from 'react';
 import type { Metadata } from 'next';
 import { botPermissionDeps } from '@/lib/discord.js';
 import { DEV_PERMISSION_DEPS, devFixturesEnabled } from '@/lib/devFixtures.js';
 import { getEnv } from '@/lib/env.js';
 import { checkGuildAccess } from '@/lib/permissions.js';
 import { readSessionOrDev } from '@/lib/sessionRoute.js';
+import { AppShell } from '@/components/AppShell.js';
 import { MusicDashboard } from '@/components/MusicDashboard.js';
 
 export const dynamic = 'force-dynamic';
@@ -40,11 +39,8 @@ export default async function MusicPage({ params }: PageProps) {
 
   if (verdict !== 'allowed') {
     return (
-      <main style={{ maxWidth: 620 }}>
-        <Link href="/servers" style={{ color: 'var(--muted)', fontSize: 12, fontFamily: 'var(--font-mono)' }}>
-          ← Kembali
-        </Link>
-        <div role="alert" style={alertStyle}>
+      <AppShell active="music" guildId={guildId} backHref={`/servers/${guildId}`}>
+        <div role="alert" className="error-box">
           <h2 style={{ fontSize: 20, marginTop: 0 }}>
             {verdict === 'denied' ? 'Tidak punya akses' : 'Akses belum bisa diverifikasi'}
           </h2>
@@ -54,48 +50,20 @@ export default async function MusicPage({ params }: PageProps) {
               : 'Discord tidak menjawab saat keanggotaan diperiksa. Coba lagi beberapa saat lagi.'}
           </p>
         </div>
-      </main>
+      </AppShell>
     );
   }
 
   return (
-    <main>
-      <Link href={`/servers/${guildId}`} style={{ color: 'var(--muted)', fontSize: 12, fontFamily: 'var(--font-mono)' }}>
-        ← Kembali
-      </Link>
-      <h1
-        style={{
-          fontSize: 36,
-          lineHeight: 1.08,
-          letterSpacing: '-0.02em',
-          fontFamily: 'var(--font-sans)',
-          marginTop: 16,
-          marginBottom: 4,
-        }}
-      >
-        Musik
-      </h1>
-      <p
-        style={{
-          color: 'var(--muted)',
-          marginTop: 0,
-          fontSize: 13,
-          fontFamily: 'var(--font-mono)',
-        }}
-      >
-        Lihat apa yang sedang diputar, cari lagu, dan kendalikan bot dari sini.
-      </p>
+    <AppShell active="music" guildId={guildId} backHref={`/servers/${guildId}`}>
+      <header className="page-head">
+        <h1 className="page-title">Musik</h1>
+        <p className="page-subtitle">
+          Lihat apa yang sedang diputar, cari lagu, dan kendalikan bot dari sini.
+        </p>
+      </header>
 
       <MusicDashboard guildId={guildId} />
-    </main>
+    </AppShell>
   );
 }
-
-const alertStyle: CSSProperties = {
-  marginTop: 16,
-  background: 'var(--warn-bg)',
-  border: '1px solid var(--warn-fg)',
-  color: 'var(--warn-fg)',
-  borderRadius: 10,
-  padding: '16px 18px',
-};

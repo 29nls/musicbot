@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
-import type { CSSProperties } from 'react';
 import type { Metadata } from 'next';
 import { LOCALES, LOCALE_LABELS, toLocale, type Locale } from '@bot/modules/i18n/types.js';
 import type { GuildConfig } from '@bot/modules/config/types.js';
@@ -12,6 +11,7 @@ import { checkManageGuild } from '@/lib/permissions.js';
 import { readGuildConfig } from '@/lib/serverDeps.js';
 import { readSessionOrDev } from '@/lib/sessionRoute.js';
 import { ConfigForm, type ChannelOption, type RoleOption } from '@/components/ConfigForm.js';
+import { AppShell } from '@/components/AppShell.js';
 import {
   DASHBOARD_MODULES,
   DASHBOARD_VALUE_FIELDS,
@@ -122,41 +122,18 @@ export default async function ConfigPage({ params }: PageProps) {
   }));
 
   return (
-    <main>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <Link href="/servers" style={{ color: 'var(--muted)', fontSize: 12, fontFamily: 'var(--font-mono)' }}>
-          ← {t('action.back')}
-        </Link>
-        <Link
-          href={`/servers/${guildId}/music`}
-          style={{ color: 'var(--ink)', fontSize: 14, fontWeight: 600 }}
-        >
+    <AppShell active="settings" guildId={guildId} locale={locale} backHref="/servers">
+      <header className="page-head page-head-split">
+        <div>
+          <h1 className="page-title">{t('config.title')}</h1>
+          <p className="page-subtitle">
+            {t('config.subtitle')} {t('config.localeLabel')}: {LOCALE_LABELS[locale]}.
+          </p>
+        </div>
+        <Link href={`/servers/${guildId}/music`} className="btn-pill-primary">
           Buka panel musik
         </Link>
-      </div>
-
-      <h1
-        style={{
-          fontSize: 36,
-          lineHeight: 1.08,
-          letterSpacing: '-0.02em',
-          fontFamily: 'var(--font-sans)',
-          marginTop: 16,
-          marginBottom: 4,
-        }}
-      >
-        {t('config.title')}
-      </h1>
-      <p
-        style={{
-          color: 'var(--muted)',
-          marginTop: 0,
-          fontSize: 13,
-          fontFamily: 'var(--font-mono)',
-        }}
-      >
-        {t('config.subtitle')} {t('config.localeLabel')}: {LOCALE_LABELS[locale]}.
-      </p>
+      </header>
 
       <ConfigForm
         guildId={guildId}
@@ -225,7 +202,7 @@ export default async function ConfigPage({ params }: PageProps) {
         }}
         readOnly={!channels || !roles}
       />
-    </main>
+    </AppShell>
   );
 }
 
@@ -242,18 +219,15 @@ function ReadFailed({ guildId, reason }: { guildId: string; reason: string }) {
   const t = dashboardTranslator(toLocale('id'));
 
   return (
-    <main style={{ maxWidth: 620 }}>
-      <Link href="/servers" style={{ color: 'var(--muted)', fontSize: 12, fontFamily: 'var(--font-mono)' }}>
-        ← {t('action.back')}
-      </Link>
-      <div role="alert" style={{ ...alertStyle, marginTop: 16 }}>
+    <AppShell active="settings" guildId={guildId} backHref="/servers">
+      <div role="alert" className="error-box">
         <h2 style={{ fontSize: 20, marginTop: 0 }}>{t('error.loadFailedTitle')}</h2>
         <p style={{ marginBottom: 8 }}>{t('error.loadFailedBody')}</p>
         <p style={{ marginBottom: 0, fontSize: 13, opacity: 0.8 }}>
           <code>{guildId}</code>: {reason}
         </p>
       </div>
-    </main>
+    </AppShell>
   );
 }
 
@@ -269,23 +243,12 @@ function Blocked({
   const t = dashboardTranslator(toLocale('id'));
 
   return (
-    <main style={{ maxWidth: 620 }}>
-      <Link href="/servers" style={{ color: 'var(--muted)', fontSize: 12, fontFamily: 'var(--font-mono)' }}>
-        ← {t('action.back')}
-      </Link>
-      <div role="alert" style={{ ...alertStyle, marginTop: 16 }}>
+    <AppShell active="settings" guildId={guildId} backHref="/servers">
+      <div role="alert" className="error-box">
         <h2 style={{ fontSize: 20, marginTop: 0 }}>{t(titleKey)}</h2>
         <p style={{ marginBottom: 0 }}>{t(bodyKey)}</p>
         <p style={{ marginBottom: 0, fontSize: 13, opacity: 0.8 }}>Guild {guildId}</p>
       </div>
-    </main>
+    </AppShell>
   );
 }
-
-const alertStyle: CSSProperties = {
-  background: 'var(--warn-bg)',
-  border: '1px solid var(--warn-fg)',
-  color: 'var(--warn-fg)',
-  borderRadius: 10,
-  padding: '16px 18px',
-};

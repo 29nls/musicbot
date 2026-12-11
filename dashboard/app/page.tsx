@@ -32,45 +32,26 @@ export default async function Home({
   const t = dashboardTranslator(toLocale('id'));
   const reasonKey = params.error ? (PUBLIC_REASONS[params.error] ?? 'login.failed') : null;
 
-  // Landing publik pola header tamu + kartu login referensi (linkedin.com):
-  // wordmark teks sendiri, bukan aset logo referensi. Kedua tautan login
-  // berfungsi nyata ke /api/auth/login (header + CTA kartu), bukan kontrol mati.
+  // Layar masuk pola kartu terpusat web player: satu aksi primer, wordmark teks
+  // sendiri, tanpa loader/gate/kanvas. Tautan CTA berfungsi nyata ke OAuth.
   return (
-    <main>
-      <header className="guest-header">
-        <span style={{ fontWeight: 700, fontSize: 20, color: 'var(--accent)' }}>Harmony</span>
-        <Link href="/api/auth/login" className="btn-pill-outline">
-          {t('login.cta')}
-        </Link>
+    <main className="login-screen">
+      <header className="login-topbar">
+        <span className="sidebar-brand">Harmony</span>
       </header>
-      <div style={{ maxWidth: 480, margin: '48px auto', padding: '0 20px' }}>
+      <div className="login-wrap">
         <div className="login-card">
-          <h1 style={{ fontSize: 32, lineHeight: 1.25, marginTop: 0, marginBottom: 12 }}>{t('login.title')}</h1>
-          <p style={{ color: 'var(--muted)', marginTop: 0, fontSize: 16 }}>{t('login.subtitle')}</p>
+          <h1 className="login-title">{t('login.title')}</h1>
+          <p className="login-subtitle">{t('login.subtitle')}</p>
           {reasonKey ? (
-            <p
-              role="alert"
-              style={{
-                background: 'var(--bad-bg)',
-                border: '1px solid var(--bad-line)',
-                borderRadius: 'var(--radius-card)',
-                padding: '10px 12px',
-                color: 'var(--bad-fg)',
-              }}
-            >
+            <p role="alert" className="login-error">
               {t(reasonKey)}
             </p>
           ) : null}
-          <Link
-            href="/api/auth/login"
-            className="btn-pill-primary"
-            style={{ display: 'block', textAlign: 'center', marginTop: 20 }}
-          >
+          <Link href="/api/auth/login" className="btn-pill-primary login-cta">
             {t('login.cta')}
           </Link>
-          <p style={{ color: 'var(--muted)', fontSize: 12, marginTop: 20, fontFamily: 'var(--font-mono)' }}>
-            {t('login.consentNote')}
-          </p>
+          <p className="login-note">{t('login.consentNote')}</p>
           <EnvBadge />
         </div>
       </div>
