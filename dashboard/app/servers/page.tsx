@@ -7,6 +7,7 @@ import { dashboardTranslator } from '@/lib/messages.js';
 import { readSessionOrDev } from '@/lib/sessionRoute.js';
 import { listManageableGuilds } from '@/app/guilds.js';
 import { AppShell } from '@/components/AppShell.js';
+import { guildIconUrl } from '@/lib/guildIcon.js';
 
 export const metadata: Metadata = { title: 'Pilih server | Harmony' };
 export const dynamic = 'force-dynamic';
@@ -58,7 +59,7 @@ export default async function ServersPage() {
             <li key={guild.id}>
               {guild.verdict === 'allowed' ? (
                 <Link href={`/servers/${guild.id}`} className="guild-card">
-                  <GuildIcon icon={guild.icon} name={guild.name} />
+                  <GuildIcon icon={guild.icon} name={guild.name} guildId={guild.id} />
                   <span className="guild-name">{guild.name}</span>
                   <span className="guild-meta">
                     <Badge tone="ok">{t('guilds.badgeCanManage')}</Badge>
@@ -67,7 +68,7 @@ export default async function ServersPage() {
                 </Link>
               ) : (
                 <div className="guild-card guild-card-static">
-                  <GuildIcon icon={guild.icon} name={guild.name} />
+                  <GuildIcon icon={guild.icon} name={guild.name} guildId={guild.id} />
                   <span className="guild-name">{guild.name}</span>
                   <span className="guild-meta">
                     {guild.verdict === 'denied' ? (
@@ -86,7 +87,13 @@ export default async function ServersPage() {
   );
 }
 
-function GuildIcon({ icon, name }: { icon: string | null; name: string }) {
+/**
+ * Avatar guild dari CDN Discord.
+ *
+ * URL dan pemilihan formatnya ada di `lib/guildIcon.ts` supaya bisa diuji
+ * langsung tanpa merender halaman.
+ */
+function GuildIcon({ icon, name, guildId }: { icon: string | null; name: string; guildId: string }) {
   if (!icon) {
     return (
       <span aria-hidden className="guild-icon">
@@ -100,7 +107,7 @@ function GuildIcon({ icon, name }: { icon: string | null; name: string }) {
   // alasan untuk menambah satu outing HTTP per guild.
   return (
     <img
-      src={`https://cdn.discordapp.com/icons/${icon}.png?size=128`}
+      src={guildIconUrl(guildId, icon)}
       alt=""
       width={96}
       height={96}
