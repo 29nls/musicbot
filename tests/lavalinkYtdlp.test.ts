@@ -99,15 +99,18 @@ describe('pass-through YTDLP_PATH ke container', () => {
   const COMPOSE_FILES = ['docker-compose.yml', 'deploy/casaos/docker-compose.yml'];
 
   for (const file of COMPOSE_FILES) {
-    it(`${file}: lavalink memakai yt-dlp dari PATH image`, () => {
+    it(`${file}: lavalink memakai wrapper yt-dlp dari PATH image`, () => {
       const compose = read(file);
       const lavalink = /^ {2}lavalink:\n((?:^(?! {2}\S)[^\n]*\n)*)/m.exec(compose);
       expect(lavalink).not.toBeNull();
 
       const block = lavalink?.[0] ?? '';
-      expect(block).toMatch(/^ {6}YTDLP_PATH: yt-dlp$/m);
+      // Wrapper, bukan biner polos: `yt-dlp` biasa tidak menormalkan
+      // title/uploader/id dan `/v4/loadtracks` bisa 500 untuk seluruh
+      // pencarian saat satu entry tidak lengkap.
+      expect(block).toMatch(/^ {6}YTDLP_PATH: \/usr\/local\/bin\/yt-dlp-lavasrc$/m);
       // Sengaja TIDAK dari .env: di sana biasanya jalur host (Windows/macOS),
-      // sedangkan container butuh `yt-dlp` dari PATH image.
+      // sedangkan container butuh jalur di dalam image.
       expect(block).not.toMatch(/YTDLP_PATH: \$\{/);
     });
   }

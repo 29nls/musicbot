@@ -187,9 +187,11 @@ services:
       YOUTUBE_OAUTH_ENABLED: ${YOUTUBE_OAUTH_ENABLED:-false}
       YOUTUBE_REFRESH_TOKEN: ${YOUTUBE_REFRESH_TOKEN:-}
       # Jalur biner yt-dlp di dalam container untuk `lavasrc.sources.ytdlp`.
-      # Image CasaOS di repo ini memasangnya lewat deploy/casaos/lavalink.Dockerfile,
-      # jadi nilai bawaannya sudah benar.
-      YTDLP_PATH: yt-dlp
+      # Wajib menunjuk wrapper yang dipasang deploy/casaos/lavalink.Dockerfile:
+      # biner `yt-dlp` polos menghasilkan NPE encodeTrack saat satu entry hasil
+      # pencarian tidak punya title/uploader/id, dan seluruh `/v4/loadtracks`
+      # ikut gagal. Wrapper menormalkan field itu sebelum JSON dibaca LavaSrc.
+      YTDLP_PATH: /usr/local/bin/yt-dlp-lavasrc
       # Heap JVM. Turunkan ke -Xmx512M kalau NAS hanya punya RAM terbatas;
       # naikkan ke -Xmx2G kalau sering memutar lagu panjang.
       JAVA_TOOL_OPTIONS: -Xmx1G

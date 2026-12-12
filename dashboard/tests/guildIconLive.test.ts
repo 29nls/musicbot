@@ -38,7 +38,7 @@ describe.skipIf(!token)('avatar guild melawan CDN Discord nyata', () => {
       // Gambar 1x1 untuk hash animasi yang salah format hanya ~400 byte.
       expect(bytes, `${guild.name} terlalu kecil, format mungkin salah`).toBeGreaterThan(2000);
 
-      console.log(guild.name.padEnd(18), head.headers.get('content-type'), `${bytes}B`, url);
+      console.warn(guild.name.padEnd(18), head.headers.get('content-type'), `${bytes}B`, url);
     }
   }, 60_000);
 });
