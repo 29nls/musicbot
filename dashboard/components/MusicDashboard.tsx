@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { formatDuration, interpolatePosition, type MusicStateResponse } from '@/lib/musicState.js';
 
@@ -164,7 +164,14 @@ export function MusicDashboard({ guildId }: { guildId: string }) {
     [playlists, selectedId],
   );
 
+  // Satu polling tidak boleh menumpuk: pada koneksi lambat, interval 2,5 detik
+  // menumpuk permintaan dan jawaban lama bisa menimpa state yang lebih baru.
+  const stateInFlight = useRef(false);
+
   const fetchState = useCallback(async () => {
+    if (stateInFlight.current) return;
+    stateInFlight.current = true;
+
     try {
       const response = await fetch(`/api/music?guildId=${guildId}`, { cache: 'no-store' });
       const data = await readJson<MusicStateResponse & { error?: string }>(response);
@@ -183,6 +190,7 @@ export function MusicDashboard({ guildId }: { guildId: string }) {
     } catch {
       setStateError('Status pemutar tidak bisa dimuat. Periksa koneksi lalu coba lagi.');
     } finally {
+      stateInFlight.current = false;
       setStateLoading(false);
     }
   }, [guildId]);
