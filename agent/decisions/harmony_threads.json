@@ -1,0 +1,104 @@
+{
+  "guild_id": "1430172762923733095",
+  "parent_channel_id": "1578240221827309568",
+  "threads": [
+    {
+      "name": "01-HARMONY-ORCHESTRATOR",
+      "profile": "harmony-orchestrator",
+      "thread_id": "1578267107228123196",
+      "guild_id": "1430172762923733095",
+      "parent_channel_id": "1578240221827309568"
+    },
+    {
+      "name": "02-PRODUCT-MANAGER",
+      "profile": "harmony-product-manager",
+      "thread_id": "1578267183589625978",
+      "guild_id": "1430172762923733095",
+      "parent_channel_id": "1578240221827309568"
+    },
+    {
+      "name": "03-SYSTEM-ARCHITECT",
+      "profile": "harmony-system-architect",
+      "thread_id": "1578267185812611192",
+      "guild_id": "1430172762923733095",
+      "parent_channel_id": "1578240221827309568"
+    },
+    {
+      "name": "04-MUSIC-ENGINEER",
+      "profile": "harmony-music-engineer",
+      "thread_id": "1578267188089847858",
+      "guild_id": "1430172762923733095",
+      "parent_channel_id": "1578240221827309568"
+    },
+    {
+      "name": "05-DISCORD-ENGINEER",
+      "profile": "harmony-discord-engineer",
+      "thread_id": "1578267190707228783",
+      "guild_id": "1430172762923733095",
+      "parent_channel_id": "1578240221827309568"
+    },
+    {
+      "name": "06-MODERATION-ENGINEER",
+      "profile": "harmony-moderation-engineer",
+      "thread_id": "1578267193492246630",
+      "guild_id": "1430172762923733095",
+      "parent_channel_id": "1578240221827309568"
+    },
+    {
+      "name": "07-DASHBOARD-ENGINEER",
+      "profile": "harmony-dashboard-engineer",
+      "thread_id": "1578267196029804675",
+      "guild_id": "1430172762923733095",
+      "parent_channel_id": "1578240221827309568"
+    },
+    {
+      "name": "08-DATABASE-ENGINEER",
+      "profile": "harmony-database-engineer",
+      "thread_id": "1578267198567350414",
+      "guild_id": "1430172762923733095",
+      "parent_channel_id": "1578240221827309568"
+    },
+    {
+      "name": "09-SECURITY-ENGINEER",
+      "profile": "harmony-security-engineer",
+      "thread_id": "1578267201641648209",
+      "guild_id": "1430172762923733095",
+      "parent_channel_id": "1578240221827309568"
+    },
+    {
+      "name": "10-QA-ENGINEER",
+      "profile": "harmony-qa-engineer",
+      "thread_id": "1578267204007501954",
+      "guild_id": "1430172762923733095",
+      "parent_channel_id": "1578240221827309568"
+    },
+    {
+      "name": "11-DEVOPS-ENGINEER",
+      "profile": "harmony-devops-engineer",
+      "thread_id": "1578267206234538045",
+      "guild_id": "1430172762923733095",
+      "parent_channel_id": "1578240221827309568"
+    },
+    {
+      "name": "12-PERFORMANCE-ENGINEER",
+      "profile": "harmony-performance-engineer",
+      "thread_id": "1578267362912764075",
+      "guild_id": "1430172762923733095",
+      "parent_channel_id": "1578240221827309568"
+    },
+    {
+      "name": "13-RESEARCH-ENGINEER",
+      "profile": "harmony-research-engineer",
+      "thread_id": "1578267365378887741",
+      "guild_id": "1430172762923733095",
+      "parent_channel_id": "1578240221827309568"
+    },
+    {
+      "name": "14-DOCUMENTATION-ENGINEER",
+      "profile": "harmony-documentation-engineer",
+      "thread_id": "1578267373432213514",
+      "guild_id": "1430172762923733095",
+      "parent_channel_id": "1578240221827309568"
+    }
+  ]
+}
