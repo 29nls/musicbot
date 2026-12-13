@@ -21,11 +21,13 @@ export const RESULT_ACCEPT_MS = 30_000;
 /**
  * Lama menunggu.
  *
- * Delapan detik: pencarian Lavalink normalnya di bawah dua detik, dan tombol
- * yang menggantung lebih lama dari ini lebih buruk bagi user daripada jawaban
- * \"bot tidak menjawab\".
+ * Dua puluh detik: pencarian Lavalink normalnya di bawah dua detik, tetapi
+ * perintah play/enqueue harus menunggu resolve yt-dlp (~2–5 detik) plus
+ * tulis hasil. Delapan detik terlalu mepet saat antrean padat: bot sudah
+ * menjawab `ok:true`, tapi route sudah menyerah lebih dulu dan UI
+ * menampilkan timeout — lagu terasa hilang padahal masuk antrean.
  */
-export const RESULT_TIMEOUT_MS = 8_000;
+export const RESULT_TIMEOUT_MS = 20_000;
 const POLL_MS = 200;
 
 export interface WaitDeps {

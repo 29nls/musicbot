@@ -42,6 +42,33 @@ export const PLAYER_STATE_TTL_MS = 60_000;
  */
 export const PLAYER_STATE_HEARTBEAT_MS = 5_000;
 
+/**
+ * Berapa lama posisi boleh tidak bergerak sebelum lagu dianggap selesai
+ * walau Lavalink tidak mengirim event `end`.
+ *
+ * Terjadi di lapangan (13 Des 2026): stream m4a berhenti 1.380 ms sebelum
+ * durasi berakhir (301.620/303.000), posisi membeku tanpa `TrackEndEvent`
+ * maupun `TrackStuckEvent` — dengan ambang stuck Lavalink 10 detik pun tak
+ * ada yang maju, antrean tidak bergerak, dan dashboard menampilkan now
+ * playing yang sama selamanya. Watchdog bot memeriksa posisi yang sama di
+ * heartbeat snapshot: posisi yang tidak bergerak selama ini (dan bukan
+ * pause/live) diperlakukan persis seperti `end/finished`.
+ */
+export const STALLED_POSITION_MS = 10_000;
+
+/** Keputusan watchdog posisi; murni supaya bisa diuji tanpa timer. */
+export function shouldAdvanceStalledTrack(input: {
+  paused: boolean;
+  isStream: boolean;
+  durationMs: number;
+  positionMs: number;
+  stalledForMs: number;
+}): boolean {
+  if (input.paused || input.isStream || input.durationMs <= 0) return false;
+  if (input.stalledForMs < STALLED_POSITION_MS) return false;
+  return input.positionMs > 0;
+}
+
 /** Satu lagu dalam bentuk yang aman dikirim ke dashboard: tanpa `encoded`. */
 export interface PlayerTrackSummary {
   title: string;

@@ -260,10 +260,15 @@ export function MusicDashboard({ guildId }: { guildId: string }) {
         return;
       }
       if (response.status === 504) {
+        // Bot mungkin masih menulis hasil setelah route menyerah menunggu.
+        // Muat ulang status supaya enqueue yang sebenarnya masuk tidak
+        // terlihat hilang hanya karena balasan terlambat.
+        void fetchState();
         setNotice({ tone: 'error', text: describeFailure('timeout') });
         return;
       }
       if (!data?.result) {
+        void fetchState();
         setNotice({ tone: 'error', text: describeFailure(data?.error, `HTTP ${response.status}`) });
         return;
       }

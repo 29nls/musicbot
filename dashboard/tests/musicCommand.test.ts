@@ -115,6 +115,6 @@ describe('menunggu hasil perintah dashboard', () => {
   it('memakai kunci hasil yang terpisah per request', () => {
     expect(dashboardResultKey(REQUEST)).not.toBe(dashboardResultKey(OTHER));
     expect(dashboardResultKey(REQUEST)).toContain(REQUEST);
-    expect(RESULT_TIMEOUT_MS).toBe(8_000);
+    expect(RESULT_TIMEOUT_MS).toBe(20_000);
   });
 });

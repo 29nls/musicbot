@@ -212,6 +212,38 @@ describe('event pemutar memajukan antrean sekali, tepat untuk lagu yang selesai'
     expect(player.playTrack).toHaveBeenLastCalledWith({ track: { encoded: 'encoded-2' } });
   });
 
+  it('posisi membeku tanpa event end memajukan antrean (watchdog)', async () => {
+    const { service, store } = buildService();
+    const player = await startPlaying(service, foundTracks([rawTrack(1)]));
+
+    await store.replace(GUILD, [trackInfo(2)]);
+
+    // Posisi berhenti di 301.620/303.000 seperti lapangan, tanpa event apa pun.
+    player.position = 301_620;
+    const check = (service as unknown as { checkStalledTrack: (guildId: string) => void })
+      .checkStalledTrack.bind(service);
+
+    check(GUILD);
+    await flush();
+
+    // Baru sekali lihat: belum ada yang dimajukan.
+    expect(player.playTrack).toHaveBeenCalledTimes(1);
+
+    // Buat pembekuan terlihat melewati ambang, lalu periksa lagi.
+    const watch = (service as unknown as {
+      stalledPositions: Map<string, { positionMs: number; since: number; encoded: string }>;
+    }).stalledPositions;
+    const seen = watch.get(GUILD);
+    if (!seen) throw new Error('watchdog belum mencatat posisi');
+    seen.since -= 60_000;
+
+    check(GUILD);
+    await flush();
+
+    expect(player.playTrack).toHaveBeenLastCalledWith({ track: { encoded: 'encoded-2' } });
+    expect((await service.snapshot(GUILD)).current?.title).toBe('Lagu 2');
+  });
+
   it('closed membuang state pemutar supaya /play berikutnya memutar lagu baru', async () => {
     const service = buildService().service;
     const player = await startPlaying(service, foundTracks([rawTrack(1)]));

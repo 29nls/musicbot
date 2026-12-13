@@ -36,6 +36,7 @@ import {
   playerStateKey,
   PLAYER_STATE_HEARTBEAT_MS,
   PLAYER_STATE_TTL_MS,
+  shouldAdvanceStalledTrack,
 } from './playerState.js';
 import { getKeyValueStore } from '../../services/kvStore.js';
 import type {
@@ -251,6 +252,19 @@ export class MusicService {
    * `'gone'` = player sudah hilang, snapshotnya sudah dihapus.
    */
   private readonly snapshotWatch = new Map<string, 'idle' | 'gone'>();
+  /**
+   * Terakhir posisi yang dilihat watchdog per guild.
+   *
+   * Lavalink kadang berhenti tepat sebelum akhir tanpa `TrackEndEvent`
+   * maupun `TrackStuckEvent` (terukur: 301.620/303.000 ms, posisi membeku,
+   * event tak pernah tiba). Tanpa ini antrean tidak pernah maju dan
+   * dashboard selamanya menampilkan lagu yang sama. Diisi di heartbeat
+   * snapshot yang sudah ada supaya tidak perlu timer baru.
+   */
+  private readonly stalledPositions = new Map<
+    string,
+    { positionMs: number; since: number; encoded: string }
+  >();
   /** Timer snapshot; `undefined` sampai ada guild yang perlu dipantau. */
   private playerStateTimer: ReturnType<typeof setInterval> | undefined;
 
@@ -1517,9 +1531,72 @@ export class MusicService {
         void this.writeSnapshot(guildId).catch((error: unknown) =>
           getLogger().debug({ err: error, guildId }, 'Snapshot pemutar gagal diperbarui'),
         );
+        this.checkStalledTrack(guildId);
       }
     }, PLAYER_STATE_HEARTBEAT_MS);
     this.playerStateTimer.unref?.();
+  }
+
+  /**
+   * Watchdog posisi membeku.
+   *
+   * Lavalink kadang berhenti tepat sebelum akhir tanpa mengirim `end`
+   * maupun `stuck` (terukur 301.620/303.000 ms). Heartbeat snapshot sudah
+   * membaca posisi tiap 5 detik, jadi di sinilah tanpa timer baru: posisi
+   * yang sama selama `STALLED_POSITION_MS` pada lagu yang sedang diputar
+   * (bukan pause/live) diperlakukan persis seperti `end/finished` — lewat
+   * kunci guild yang sama supaya tidak balapan dengan `/skip`.
+   */
+  private checkStalledTrack(guildId: string): void {
+    const player = this.manager.players.get(guildId);
+    const current = this.currents.get(guildId) ?? null;
+    if (!player || !current || player.paused) {
+      this.stalledPositions.delete(guildId);
+      return;
+    }
+
+    const positionMs = player.position ?? 0;
+    const now = Date.now();
+    const seen = this.stalledPositions.get(guildId);
+
+    if (!seen || seen.encoded !== current.encoded || seen.positionMs !== positionMs) {
+      this.stalledPositions.set(guildId, { positionMs, since: now, encoded: current.encoded });
+      return;
+    }
+
+    if (
+      !shouldAdvanceStalledTrack({
+        paused: player.paused ?? false,
+        isStream: current.isStream,
+        durationMs: current.durationMs,
+        positionMs,
+        stalledForMs: now - seen.since,
+      })
+    ) {
+      return;
+    }
+
+    this.stalledPositions.delete(guildId);
+    getLogger().warn(
+      { guildId, track: current.title, positionMs, durationMs: current.durationMs },
+      'Posisi lagu berhenti sebelum selesai — lanjut ke berikutnya',
+    );
+    void this.withGuildLock(guildId, async () => {
+      const latest = this.currents.get(guildId) ?? null;
+      if (!latest || latest.encoded !== current.encoded) return;
+      this.reportFinishedTrack(guildId, player, latest);
+      if (this.loopMode(guildId) === 'off') {
+        await this.attachments.release([latest.encoded]);
+      }
+      const next = await this.advanceToNext(guildId, player, latest);
+      if (next) return;
+      this.currents.delete(guildId);
+      await player.stopTrack().catch(() => undefined);
+      this.publishVoiceStatus(guildId, null);
+      await this.scheduleIdleDisconnect(guildId);
+    }).catch((error: unknown) => {
+      getLogger().error({ err: error, guildId }, 'Gagal memajukan antrean lagu macet');
+    });
   }
 
   /**
