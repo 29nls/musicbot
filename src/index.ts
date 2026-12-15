@@ -221,7 +221,14 @@ async function main(): Promise<void> {
   // /stats node, tanpa menyentuh player. Dijalankan setelah login supaya
   // engine musik sudah ada saat probe pertama.
   metricsProbe = startMetricsProbe({
-    measure: () => getMusicService().measureLavalinkLatency(),
+    measure: () => {
+      const music = getMusicService();
+      // Probe ini satu-satunya denyut berkala yang selalu hidup, jadi sekalian
+      // menyambung ulang node yang sudah menyerah. Tanpa ini, restart Lavalink
+      // meninggalkan bot tanpa node sampai prosesnya di-restart manual.
+      music.ensureNodesConnected();
+      return music.measureLavalinkLatency();
+    },
     onSample: (latencyMs) => {
       const metrics = getMetricsRegistry();
       if (latencyMs === null) metrics.recordLavalinkUnreachable();

@@ -367,6 +367,30 @@ export class MusicService {
     }
   }
 
+  /**
+   * Sambungkan ulang node yang sudah menyerah, dipanggil dari probe berkala.
+   *
+   * Setelah koneksi tertutup, Shoukaku hanya mencoba `reconnectTries` kali lalu
+   * meninggalkan node di state `DISCONNECTED` selamanya; dashboard lalu
+   * melaporkan "Lavalink tidak terhubung" sampai bot di-restart manual.
+   * Terukur saat recreate container Lavalink 14 Des 2026: percobaan berhenti
+   * sebelum Lavalink siap, dan tidak ada percobaan lagi setelahnya.
+   *
+   * Hanya menyentuh node `DISCONNECTED`. `connect()` sendiri mengabaikan node
+   * yang sedang `CONNECTING`/`CONNECTED`, jadi pemanggilan berulang aman.
+   * Sengaja tidak di-`await`: satu percobaan bisa memakan waktu sampai batas
+   * `reconnectTries`, dan pengukuran latensi tidak boleh ikut tertahan.
+   */
+  ensureNodesConnected(): void {
+    for (const node of this.manager.nodes.values()) {
+      if (node.state !== Constants.State.DISCONNECTED) continue;
+      void node.connect().catch((error: unknown) => {
+        // Listener `error`/`disconnect` sudah melaporkan kegagalan ini.
+        getLogger().debug({ err: error, node: node.name }, 'Gagal menyambung ulang node Lavalink');
+      });
+    }
+  }
+
   /** Channel voice tempat bot berada di server ini. */
   botVoiceChannelId(guildId: string): string | null {
     return this.manager.connections.get(guildId)?.channelId ?? null;

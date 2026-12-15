@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { Constants } from 'shoukaku';
 import { MusicService, type MusicNodeOptions } from '../src/modules/music/musicService.js';
 import {
   MAX_LAVALINK_NODES,
@@ -248,5 +249,50 @@ describe('MusicService multi-node', () => {
     // service tetap harus bisa dibangun, bukan melempar.
     expect(service.nodeCount).toBe(1);
     expect(service.isConnected).toBe(false);
+  });
+});
+
+/**
+ * Node tiruan untuk `ensureNodesConnected`. Cukup field yang dibaca metode itu:
+ * `state`, `name`, dan `connect()`. `manager.nodes` memang kosong sebelum
+ * Discord siap, jadi tes mengisinya langsung.
+ */
+function fakeNode(name: string, state: number) {
+  return {
+    name,
+    state,
+    connect: vi.fn(async () => undefined),
+  };
+}
+
+function nodesOf(service: MusicService): Map<string, ReturnType<typeof fakeNode>> {
+  const manager = (service as unknown as { manager: { nodes: Map<string, unknown> } }).manager;
+  return manager.nodes as unknown as Map<string, ReturnType<typeof fakeNode>>;
+}
+
+describe('MusicService.ensureNodesConnected', () => {
+  it('menyambung ulang node DISCONNECTED dan melewati node CONNECTED', () => {
+    const service = buildService([{ host: 'lava-a', port: 2333, password: 'rahasia' }]);
+    const down = fakeNode('lava-a:2333', Constants.State.DISCONNECTED);
+    const up = fakeNode('lava-b:2333', Constants.State.CONNECTED);
+    nodesOf(service).set(down.name, down);
+    nodesOf(service).set(up.name, up);
+
+    service.ensureNodesConnected();
+
+    expect(down.connect).toHaveBeenCalledOnce();
+    expect(up.connect).not.toHaveBeenCalled();
+  });
+
+  it('tidak melempar saat percobaan sambung ulang gagal', async () => {
+    const service = buildService([{ host: 'lava-a', port: 2333, password: 'rahasia' }]);
+    const down = fakeNode('lava-a:2333', Constants.State.DISCONNECTED);
+    down.connect.mockRejectedValueOnce(new Error('masih mati'));
+    nodesOf(service).set(down.name, down);
+
+    expect(() => service.ensureNodesConnected()).not.toThrow();
+    // Beri kesempatan catch di dalam service menangani promise yang ditolak.
+    await Promise.resolve();
+    await Promise.resolve();
   });
 });

@@ -103,6 +103,14 @@ def normalize_entry(node):
     if not text(node.get("id")):
         node["id"] = id_from_url(node)
 
+    # URL video tunggal: `--flat-playlist` tidak mengisi `url`, hanya
+    # `webpage_url`. Tanpa fallback ini entry dibuang dan wrapper mencetak
+    # `null`, lalu LavaSrc melakukan switch pada `_type` null (NPE di
+    # YtdlpAudioSourceManager.getItem). LavaSrc sendiri menimpa `url` dengan
+    # `webpage_url` untuk `_type: video`, jadi nilainya setara.
+    if not text(node.get("url")):
+        node["url"] = text(node.get("webpage_url"))
+
     if not text(node.get("id")) or not text(node.get("url")):
         return None
     return node
