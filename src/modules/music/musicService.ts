@@ -4,6 +4,7 @@ import {
   Connectors,
   LoadType,
   Shoukaku,
+  type NodeOption,
   type Player,
   type TrackEndEvent,
 } from 'shoukaku';
@@ -201,6 +202,11 @@ export interface EnqueueRequest {
  */
 export class MusicService {
   private readonly manager: Shoukaku;
+  /**
+   * Konfigurasi node apa adanya, untuk mendaftarkan ulang node yang dihapus
+   * Shoukaku dari `manager.nodes` setelah koneksi awalnya gagal total.
+   */
+  private readonly nodeConfigs: NodeOption[];
   /** Client Discord; dipakai untuk lookup shard milik guild saat rejoin voice. */
   private readonly client: Client;
   /**
@@ -271,16 +277,17 @@ export class MusicService {
   constructor(client: Client, private readonly options: MusicServiceOptions) {
     this.client = client;
     const nodes = options.nodes.length > 0 ? options.nodes : [DEFAULT_NODE];
-    this.nodeNames = nodes.map((node) => node.name ?? lavalinkNodeName(node));
+    this.nodeConfigs = nodes.map((node) => ({
+      name: node.name ?? lavalinkNodeName(node),
+      url: `${node.host}:${node.port}`,
+      auth: node.password,
+      secure: false,
+    }));
+    this.nodeNames = this.nodeConfigs.map((config) => config.name);
 
     this.manager = new Shoukaku(
       new Connectors.DiscordJS(client),
-      nodes.map((node) => ({
-        name: node.name ?? lavalinkNodeName(node),
-        url: `${node.host}:${node.port}`,
-        auth: node.password,
-        secure: false,
-      })),
+      this.nodeConfigs,
       {
         // Pindahkan player ke node lain kalau node mati, dan coba sambung ulang.
         moveOnDisconnect: true,
@@ -382,6 +389,31 @@ export class MusicService {
    * `reconnectTries`, dan pengukuran latensi tidak boleh ikut tertahan.
    */
   ensureNodesConnected(): void {
+    // Shoukaku menghapus node dari `manager.nodes` begitu sesi `connect()`
+    // pertamanya gagal total (event `disconnect` → `nodes.delete`). Node yang
+    // hilang harus didaftarkan ulang lewat `addNode()` — bukan sekadar
+    // di-`connect()`. Tanpa ini, bot yang start sebelum Lavalink siap (mis.
+    // setelah reboot, saat semua container hidup bersamaan) tidak pernah
+    // tersambung lagi sampai bot di-restart manual.
+    //
+    // Sebelum Discord siap, `manager.id` masih kosong; `addNode()` akan gagal
+    // dengan "UserId missing". Connector mendaftarkan node sendiri saat
+    // `clientReady`, jadi bagian ini baru dijalankan setelah itu.
+    if (this.manager.id) {
+      for (const config of this.nodeConfigs) {
+        if (this.manager.nodes.has(config.name)) continue;
+        try {
+          getLogger().warn({ node: config.name }, 'Mendaftarkan ulang node Lavalink yang terhapus');
+          this.manager.addNode(config);
+        } catch (error) {
+          getLogger().debug(
+            { err: error, node: config.name },
+            'Gagal mendaftarkan ulang node Lavalink',
+          );
+        }
+      }
+    }
+
     for (const node of this.manager.nodes.values()) {
       if (node.state !== Constants.State.DISCONNECTED) continue;
       void node.connect().catch((error: unknown) => {

@@ -295,4 +295,37 @@ describe('MusicService.ensureNodesConnected', () => {
     await Promise.resolve();
     await Promise.resolve();
   });
+
+  it('mendaftarkan ulang node yang sudah dihapus Shoukaku dari manager.nodes', () => {
+    const service = buildService([{ host: 'lava-a', port: 2333, password: 'rahasia' }]);
+    const manager = (service as unknown as {
+      manager: { id: string | null; addNode: (options: unknown) => void };
+    }).manager;
+    manager.id = '1107624713720709122';
+    const addNode = vi.fn();
+    manager.addNode = addNode;
+    // Shoukaku menghapus node dari peta setelah koneksi awalnya gagal total.
+    nodesOf(service).clear();
+
+    service.ensureNodesConnected();
+
+    expect(addNode).toHaveBeenCalledOnce();
+    expect(addNode).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'lava-a:2333', url: 'lava-a:2333', auth: 'rahasia' }),
+    );
+  });
+
+  it('tidak menyentuh node sebelum Discord siap (manager.id masih kosong)', () => {
+    const service = buildService([{ host: 'lava-a', port: 2333, password: 'rahasia' }]);
+    const manager = (service as unknown as {
+      manager: { id: string | null; addNode: (options: unknown) => void };
+    }).manager;
+    const addNode = vi.fn();
+    manager.addNode = addNode;
+    nodesOf(service).clear();
+
+    service.ensureNodesConnected();
+
+    expect(addNode).not.toHaveBeenCalled();
+  });
 });
