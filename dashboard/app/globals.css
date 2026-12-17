@@ -344,6 +344,11 @@ img {
 
 .login-cta {
   width: 100%;
+  margin-bottom: 12px;
+}
+
+.login-invite {
+  width: 100%;
   margin-bottom: 20px;
 }
 

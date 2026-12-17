@@ -100,6 +100,7 @@ const idMessages = {
   'action.retry': 'Coba lagi',
   'action.back': 'Kembali ke daftar server',
   'action.signOut': 'Keluar',
+  'action.inviteBot': 'Undang bot ke servermu',
 
   'save.noChanges': 'Tidak ada yang berubah.',
   'save.okTitle': 'Perubahan tersimpan',
@@ -228,6 +229,7 @@ const enMessages: Record<DashboardMessageKey, string> = {
   'action.retry': 'Try again',
   'action.back': 'Back to server list',
   'action.signOut': 'Sign out',
+  'action.inviteBot': 'Invite bot to your server',
 
   'save.noChanges': 'Nothing changed.',
   'save.okTitle': 'Changes saved',

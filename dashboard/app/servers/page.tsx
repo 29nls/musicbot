@@ -6,6 +6,7 @@ import { toLocale } from '@bot/modules/i18n/types.js';
 import { dashboardTranslator } from '@/lib/messages.js';
 import { readSessionOrDev } from '@/lib/sessionRoute.js';
 import { listManageableGuilds } from '@/app/guilds.js';
+import { botInviteUrl } from '@/lib/invite.js';
 import { AppShell } from '@/components/AppShell.js';
 import { guildIconUrl } from '@/lib/guildIcon.js';
 
@@ -40,9 +41,19 @@ export default async function ServersPage() {
 
   return (
     <AppShell active="servers">
-      <header className="page-head">
-        <h1 className="page-title">{t('guilds.title')}</h1>
-        <p className="page-subtitle">{t('guilds.subtitle')}</p>
+      <header className="page-head page-head-split">
+        <div>
+          <h1 className="page-title">{t('guilds.title')}</h1>
+          <p className="page-subtitle">{t('guilds.subtitle')}</p>
+        </div>
+        <a
+          href={botInviteUrl()}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn-pill-outline"
+        >
+          {t('action.inviteBot')}
+        </a>
       </header>
 
       {guilds === null ? (

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { toLocale } from '@bot/modules/i18n/types.js';
 import { dashboardTranslator, type DashboardMessageKey } from '@/lib/messages.js';
 import { readSessionOrDev } from '@/lib/sessionRoute.js';
+import { botInviteUrl } from '@/lib/invite.js';
 import { EnvBadge } from '@/components/envBadge.js';
 import type { Metadata } from 'next';
 
@@ -51,6 +52,14 @@ export default async function Home({
           <Link href="/api/auth/login" className="btn-pill-primary login-cta">
             {t('login.cta')}
           </Link>
+          <a
+            href={botInviteUrl()}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-pill-outline login-invite"
+          >
+            {t('action.inviteBot')}
+          </a>
           <p className="login-note">{t('login.consentNote')}</p>
           <EnvBadge />
         </div>
